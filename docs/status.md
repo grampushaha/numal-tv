@@ -1,7 +1,7 @@
 # Project Status & Changelog
 
-- 현재 버전: `v0.1 (5단계 [Ops] Vercel 프로덕션 배포 완료)`
-- 현재 루틴 단계: `5단계 [Ops] Vercel 배포 완료 → 실기기 2대 독립 상태 검증 중 · v1.0 Gate 대기`
+- 현재 버전: `v1.0 (Feature Freeze)`
+- 현재 루틴 단계: `5단계 v1.0 Gate PASS (Feature Freeze) → 6단계 완료보고서 · 앱 사용 매뉴얼 생성 대기`
 - 최종 업데이트 일자: `2026-12-23`
 
 ## 완료된 작업 (Done)
@@ -18,20 +18,22 @@
 - [x] `2026-12-23` `[5단계 · UI Polish]` `NUMAL TV` 리브랜딩 + 넘버블럭스 1·알파블럭스 a 결합 아이콘(`public/icons/icon-192.png`, `numal-tv-icon.png`), 키즈 영상 스트리밍 톤 리디자인(중첩 필터 박스 제거·2줄 압축, 기존 유튜브 썸네일 유지, 카드 외곽선 제거·경량 아이콘 액션, `emil-design-eng` 모션/슬라이딩 탭/시청 체크 팝/reduced-motion) 적용 및 `tsc`, `lint`, `build`, 데스크톱·모바일(390px) 브라우저 검증 완료
 - [x] `2026-12-23` `[5단계 · Ops]` PWA 세팅(`public/manifest.json`, `icon-192/512/maskable-512/apple-touch-icon.png`, `public/sw.js` 경량 앱 셸 캐시, `src/components/PwaRegistrar.tsx`), Android TWA 템플릿(`public/.well-known/assetlinks.json`), `next.config.ts` 헤더, `.env.example` 최신화 및 `docs/deploy-twa-guide.md` 작성·엔드포인트 검증 완료
 - [x] `2026-12-23` `[5단계 · Ops]` GitHub 저장소 연결·푸시(`https://github.com/grampushaha/numal-tv`, `fe404bd`), `.gitignore` 키스토어·`.env` 보안 점검 보강, Vercel 프로덕션 배포(`https://numal-tv.vercel.app`) 및 4대 PWA 엔드포인트(`/`, `/manifest.json`, `/sw.js`, `/.well-known/assetlinks.json`) HTTP 200 · 헤더 검증 완료
+- [x] `2026-12-23` `[5단계 · Ops]` 실기기 2대 독립 상태 검증 완료 (`https://numal-tv.vercel.app` 기준 기기 A/B 온보딩·가림·개인 학습자료 격리, `nb-S01E01` 공용 자료 열람·삭제 불가, PWA 홈 화면 설치 standalone 실행, 오프라인 앱 셸 전 항목 PASS)
+- [x] `2026-12-23` `[5단계 · Gate]` v1.0 완료 판정 체크리스트 전 항목 PASS 및 **Feature Freeze** 선언
 
 ## 진행 중인 작업 (In Progress)
 
-- [ ] `[5단계 · Ops]` 실기기 2대 독립 상태 검증 (`https://numal-tv.vercel.app` 기준 — 사용자 실기기 테스트 대기)
+- (없음 — 6단계 완료보고서 `Report_numal_tv_v1.0.md` · 실사용자 매뉴얼 `UserManual_numal_tv_v1.0.md` 생성 대기)
 
 ## 차기 예정 작업 (Next Up)
 
-- [ ] `[5단계 · Ops]` Bubblewrap Android TWA 패키징(Play Console SHA-256 등록 → `assetlinks.json` 반영) 및 실기기 2대 독립 상태 검증 완료
-- [ ] `[5단계 · Gate]` v1.0 완료 판정 체크리스트 전 항목 PASS 및 Feature Freeze
 - [ ] `[6단계]` 실제 소스 기반 완료보고서(`Report_numal_tv_v1.0.md`) 및 실사용자 매뉴얼(`UserManual_numal_tv_v1.0.md`) 생성
 - [ ] `[7단계]` 로컬 아카이브 패키지(`01_PRD/`, `02_Report/`, `03_App/`) 정리 및 트래커 붙여넣기 행 출력
+- [ ] `[선택 · 스토어 출시]` Bubblewrap Android TWA 패키징(Play Console SHA-256 등록 → `assetlinks.json` 반영)
 
 ## v1.1 백로그 (Feature Freeze 이후 검토 항목)
 
+- [ ] 공용 학습자료 업로드·동기화 자동화 (`public/materials/` 폴더 스캔 스크립트 `sync-materials.mjs` 또는 관리자 업로드 흐름)
 - [ ] 쿠팡파트너스 추천 교구 팝업/탭 등 수익화 기능 (부모 게이트 PIN 내부 + 공정위 대가성 문구 + 설정 파일/원격 JSON 기반)
 - [ ] 다중 자녀 프로필 전환 (첫째 6세 / 둘째 4세 모드별 자동 필터)
 - [ ] 기기 간 설정 백업·복원 코드(JSON 내보내기/가져오기 또는 QR)
