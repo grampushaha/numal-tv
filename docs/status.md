@@ -1,0 +1,46 @@
+# Project Status & Changelog
+
+- 현재 버전: `v0.1 (5단계 [Ops] PWA · TWA 코드 기반 세팅 완료)`
+- 현재 루틴 단계: `5단계 [Ops] 코드 세팅 완료 → Vercel 배포 · 실기기 2대 검증 · v1.0 Gate 대기`
+- 최종 업데이트 일자: `2026-12-23`
+
+## 완료된 작업 (Done)
+
+- [x] `2026-12-23` `[0단계]` 전용 로컬 폴더(`/Users/kyh/vibecodingproject/numal_tv`) 작업실 확인
+- [x] `2026-12-23` `[프로토타입]` 초기 Next.js 16 + Tailwind CSS 4 UI 구축, 반응형 카드/목록·한/영 플레이어·4자리 PIN·가림 토스트(`되돌리기`) 1차 검증 완료
+- [x] `2026-12-23` `[1~2단계]` 구글 시트 재확인(넘버블럭스 189편 + 알파블럭스 **91편** = **총 280편**, 공식 단일 링크 없음 9편 확인) 및 핵심 설계 의사결정 4종 합의 완료
+- [x] `2026-12-23` `[3단계]` 기억 저장소 4종 파일 생성·고정 완료 (`AGENTS.md`, `docs/PRD.md`, `docs/architecture.md`, `docs/status.md`)
+- [x] `2026-12-23` `[4단계 · Core]` `.env.example` 및 `src/data/shared-materials.json` 스캐폴드 생성, 구글 시트 재동기화(`episodes.json` 280편 + `hasVideo` 플래그) 및 링크 미제공 9편 아이 화면 기본 숨김·부모 모드 `'영상 준비 중'` 표시 구현
+- [x] `2026-12-23` `[4단계 · Core]` 기기별 로컬 상태(`src/lib/device-storage.ts`, `localStorage: numal_tv_device_state_v1`)로 전환 및 기존 서버 파일 저장(`src/lib/storage.ts`, `src/app/api/*`, `data/`) 제거
+- [x] `2026-12-23` `[4단계 · Core]` 최초 진입 온보딩 모달(아이 이름 + 4자리 부모 PIN 설정 / 나중에 설정하기), 헤더 `{아이 이름}의 넘알 TV` 개인화, 부모 PIN 5회 연속 오입력 30초 잠금 및 기기 초기화 안내, `기본 · 프로필` 탭(아이 이름 수정·기기 전체 초기화) 구현
+- [x] `2026-12-23` `[5단계 · UI]` 학습자료 공용 배포(`public/materials/nb-S01E01/` + `src/data/shared-materials.json`) + 기기별 개인 업로드(`src/lib/materials-db.ts`, IndexedDB `numal_tv_materials_db`, store: `materials`, keyPath: `id`, index: `episodeId`, ObjectURL 생성·해제, PDF/PNG/JPG/WEBP/GIF·최대 25MB 검증 및 한국어 예외 안내) 구현
+- [x] `2026-12-23` `[5단계 · UI]` `AppShell`, `VideoPlayerModal`, `ParentSettingsModal`, `EpisodeCard`, `EpisodeListRow`, `MaterialViewerModal` 공용/내 기기 통합 표시(`공용`/`내 기기` 배지 구분, 공용 자료 삭제 불가, 부모 모드 개인 자료 업로드·열람·인쇄·다운로드·삭제, 기기 초기화 시 IndexedDB 동시 정리) 구현 및 `tsc`, `lint`, `build`, 브라우저 E2E 검증(12/12 PASS, 새로고침 유지 확인) 완료
+- [x] `2026-12-23` `[5단계 · UI Polish]` `NUMAL TV` 리브랜딩 + 넘버블럭스 1·알파블럭스 a 결합 아이콘(`public/icons/icon-192.png`, `numal-tv-icon.png`), 키즈 영상 스트리밍 톤 리디자인(중첩 필터 박스 제거·2줄 압축, 기존 유튜브 썸네일 유지, 카드 외곽선 제거·경량 아이콘 액션, `emil-design-eng` 모션/슬라이딩 탭/시청 체크 팝/reduced-motion) 적용 및 `tsc`, `lint`, `build`, 데스크톱·모바일(390px) 브라우저 검증 완료
+- [x] `2026-12-23` `[5단계 · Ops]` PWA 세팅(`public/manifest.json`, `icon-192/512/maskable-512/apple-touch-icon.png`, `public/sw.js` 경량 앱 셸 캐시, `src/components/PwaRegistrar.tsx`), Android TWA 템플릿(`public/.well-known/assetlinks.json`), `next.config.ts` 헤더, `.env.example` 최신화 및 `docs/deploy-twa-guide.md` 작성·엔드포인트 검증 완료
+
+## 진행 중인 작업 (In Progress)
+
+- (없음 — Vercel 프로덕션 배포 · 실기기 2대 독립 상태 검증 및 `v1.0 Gate` 진입 대기)
+
+## 차기 예정 작업 (Next Up)
+
+- [ ] `[5단계 · Ops]` Vercel 프로덕션 배포, Bubblewrap Android TWA 패키징(Play Console SHA-256 등록) 및 실기기 2대 독립 상태 검증
+- [ ] `[5단계 · Gate]` v1.0 완료 판정 체크리스트 전 항목 PASS 및 Feature Freeze
+- [ ] `[6단계]` 실제 소스 기반 완료보고서(`Report_numal_tv_v1.0.md`) 및 실사용자 매뉴얼(`UserManual_numal_tv_v1.0.md`) 생성
+- [ ] `[7단계]` 로컬 아카이브 패키지(`01_PRD/`, `02_Report/`, `03_App/`) 정리 및 트래커 붙여넣기 행 출력
+
+## v1.1 백로그 (Feature Freeze 이후 검토 항목)
+
+- [ ] 쿠팡파트너스 추천 교구 팝업/탭 등 수익화 기능 (부모 게이트 PIN 내부 + 공정위 대가성 문구 + 설정 파일/원격 JSON 기반)
+- [ ] 다중 자녀 프로필 전환 (첫째 6세 / 둘째 4세 모드별 자동 필터)
+- [ ] 기기 간 설정 백업·복원 코드(JSON 내보내기/가져오기 또는 QR)
+- [ ] 시청 시간·학습 주제별 주간 리포트
+- [ ] 오프라인 숫자/파닉스 낱말 카드 미니 놀이
+
+## 의사결정 기록 (Architecture Decision Records)
+
+- `2026-12-23` **기기별 독립 상태 저장(`localStorage` + `IndexedDB`) 채택**: 다른 핸드폰/태블릿에 가림·시청 상태가 섞이지 않아야 하며, Play Store 배포 시 서버 DB 운영 부담 없이 즉시 무료 확장 가능.
+- `2026-12-23` **PWA + Android TWA (Bubblewrap) 패키징 선택**: 웹 배포 후 Play Store에 출시하면 시트·공용 학습자료·쿠팡파트너스 링크 변경 시 스토어 재심사 없이 즉시 반영 가능.
+- `2026-12-23` **학습자료 공용 배포 + 기기별 추가 병행**: 제작자가 만든 활동지 PDF/이미지는 정적 자산으로 전 기기에 배포하고, 각 가정에서 개별 추가한 자료는 해당 기기 `IndexedDB`에 독립 저장.
+- `2026-12-23` **유튜브 단일 링크 미제공 알파블럭스 9편 아이 화면 기본 숨김**: 아이가 눌러도 영상이 안 나오는 혼란을 막기 위해 기본 숨김 처리하고, 부모 모드에서만 `'영상 준비 중'` 배지로 확인 가능하게 설계.
+- `2026-12-23` **쿠팡파트너스 등 수익화 기능 `v1.1` 백로그 이관**: v1.0은 핵심 시청·가림·학습자료·TWA 출시 기반 완성에 집중하고, 수익화 팝업/링크는 백로그로 분리. 향후 도입 시 Google Play 아동·가족 정책 준수를 위해 `AGENTS.md`의 부모 게이트 내부 배치 및 공정위 대가성 문구 원칙을 그대로 유지.
