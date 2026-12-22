@@ -1,7 +1,7 @@
 # Project Status & Changelog
 
-- 현재 버전: `v0.1 (5단계 [Ops] PWA · TWA 코드 기반 세팅 완료)`
-- 현재 루틴 단계: `5단계 [Ops] 코드 세팅 완료 → Vercel 배포 · 실기기 2대 검증 · v1.0 Gate 대기`
+- 현재 버전: `v0.1 (5단계 [Ops] Vercel 프로덕션 배포 완료)`
+- 현재 루틴 단계: `5단계 [Ops] Vercel 배포 완료 → 실기기 2대 독립 상태 검증 중 · v1.0 Gate 대기`
 - 최종 업데이트 일자: `2026-12-23`
 
 ## 완료된 작업 (Done)
@@ -17,14 +17,15 @@
 - [x] `2026-12-23` `[5단계 · UI]` `AppShell`, `VideoPlayerModal`, `ParentSettingsModal`, `EpisodeCard`, `EpisodeListRow`, `MaterialViewerModal` 공용/내 기기 통합 표시(`공용`/`내 기기` 배지 구분, 공용 자료 삭제 불가, 부모 모드 개인 자료 업로드·열람·인쇄·다운로드·삭제, 기기 초기화 시 IndexedDB 동시 정리) 구현 및 `tsc`, `lint`, `build`, 브라우저 E2E 검증(12/12 PASS, 새로고침 유지 확인) 완료
 - [x] `2026-12-23` `[5단계 · UI Polish]` `NUMAL TV` 리브랜딩 + 넘버블럭스 1·알파블럭스 a 결합 아이콘(`public/icons/icon-192.png`, `numal-tv-icon.png`), 키즈 영상 스트리밍 톤 리디자인(중첩 필터 박스 제거·2줄 압축, 기존 유튜브 썸네일 유지, 카드 외곽선 제거·경량 아이콘 액션, `emil-design-eng` 모션/슬라이딩 탭/시청 체크 팝/reduced-motion) 적용 및 `tsc`, `lint`, `build`, 데스크톱·모바일(390px) 브라우저 검증 완료
 - [x] `2026-12-23` `[5단계 · Ops]` PWA 세팅(`public/manifest.json`, `icon-192/512/maskable-512/apple-touch-icon.png`, `public/sw.js` 경량 앱 셸 캐시, `src/components/PwaRegistrar.tsx`), Android TWA 템플릿(`public/.well-known/assetlinks.json`), `next.config.ts` 헤더, `.env.example` 최신화 및 `docs/deploy-twa-guide.md` 작성·엔드포인트 검증 완료
+- [x] `2026-12-23` `[5단계 · Ops]` GitHub 저장소 연결·푸시(`https://github.com/grampushaha/numal-tv`, `fe404bd`), `.gitignore` 키스토어·`.env` 보안 점검 보강, Vercel 프로덕션 배포(`https://numal-tv.vercel.app`) 및 4대 PWA 엔드포인트(`/`, `/manifest.json`, `/sw.js`, `/.well-known/assetlinks.json`) HTTP 200 · 헤더 검증 완료
 
 ## 진행 중인 작업 (In Progress)
 
-- (없음 — Vercel 프로덕션 배포 · 실기기 2대 독립 상태 검증 및 `v1.0 Gate` 진입 대기)
+- [ ] `[5단계 · Ops]` 실기기 2대 독립 상태 검증 (`https://numal-tv.vercel.app` 기준 — 사용자 실기기 테스트 대기)
 
 ## 차기 예정 작업 (Next Up)
 
-- [ ] `[5단계 · Ops]` Vercel 프로덕션 배포, Bubblewrap Android TWA 패키징(Play Console SHA-256 등록) 및 실기기 2대 독립 상태 검증
+- [ ] `[5단계 · Ops]` Bubblewrap Android TWA 패키징(Play Console SHA-256 등록 → `assetlinks.json` 반영) 및 실기기 2대 독립 상태 검증 완료
 - [ ] `[5단계 · Gate]` v1.0 완료 판정 체크리스트 전 항목 PASS 및 Feature Freeze
 - [ ] `[6단계]` 실제 소스 기반 완료보고서(`Report_numal_tv_v1.0.md`) 및 실사용자 매뉴얼(`UserManual_numal_tv_v1.0.md`) 생성
 - [ ] `[7단계]` 로컬 아카이브 패키지(`01_PRD/`, `02_Report/`, `03_App/`) 정리 및 트래커 붙여넣기 행 출력
