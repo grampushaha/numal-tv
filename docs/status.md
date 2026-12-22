@@ -1,7 +1,7 @@
 # Project Status & Changelog
 
 - 현재 버전: `v1.0 (Feature Freeze)`
-- 현재 루틴 단계: `6단계 완료 (완료보고서 · 앱 사용 매뉴얼 생성 완료) → 7단계 로컬 아카이빙 대기`
+- 현재 루틴 단계: `7단계 완료 (v1.0 로컬 아카이빙 패키지 생성 및 종료)`
 - 최종 업데이트 일자: `2026-12-23`
 
 ## 완료된 작업 (Done)
@@ -21,14 +21,14 @@
 - [x] `2026-12-23` `[5단계 · Ops]` 실기기 2대 독립 상태 검증 완료 (`https://numal-tv.vercel.app` 기준 기기 A/B 온보딩·가림·개인 학습자료 격리, `nb-S01E01` 공용 자료 열람·삭제 불가, PWA 홈 화면 설치 standalone 실행, 오프라인 앱 셸 전 항목 PASS)
 - [x] `2026-12-23` `[5단계 · Gate]` v1.0 완료 판정 체크리스트 전 항목 PASS 및 **Feature Freeze** 선언
 - [x] `2026-12-23` `[6단계]` 실제 소스 기반 완료보고서(`docs/Report_numal_tv_v1.0.md`) 및 실사용자용 앱 사용 매뉴얼(`docs/UserManual_numal_tv_v1.0.md`) 생성·검수 완료
+- [x] `2026-12-23` `[7단계]` 로컬 아카이브 패키지(`archive/numal_tv/{01_PRD,02_Report,03_App}/`) 생성, 보안 제외 항목 점검 및 트래커 핸드오프 행 준비 완료
 
 ## 진행 중인 작업 (In Progress)
 
-- (없음 — 7단계 로컬 아카이빙 패키지 정리 및 트래커 핸드오프 대기)
+- (없음 — v1.0 0~7단계 표준 루틴 완주)
 
 ## 차기 예정 작업 (Next Up)
 
-- [ ] `[7단계]` 로컬 아카이브 패키지(`01_PRD/`, `02_Report/`, `03_App/`) 정리 및 트래커 붙여넣기 행 출력
 - [ ] `[선택 · 스토어 출시]` Bubblewrap Android TWA 패키징(Play Console SHA-256 등록 → `assetlinks.json` 반영)
 
 ## v1.1 백로그 (Feature Freeze 이후 검토 항목)

@@ -49,3 +49,6 @@ next-env.d.ts
 *.keystore
 *.jks
 *.p12
+
+# local stage 7 archive package
+/archive/
