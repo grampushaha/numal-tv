@@ -5,7 +5,9 @@
       "namespace": "android_app",
       "package_name": "com.numaltv.app",
       "sha256_cert_fingerprints": [
-        "REPLACE_WITH_PLAY_CONSOLE_APP_SIGNING_SHA256_FINGERPRINT"
+        "20:A4:18:C6:64:DE:C9:24:A6:86:5F:FE:CA:F7:D2:D0:77:83:6C:4F:F1:55:23:B4:20:46:9E:1E:B1:E9:FD:19",
+        "A7:A5:D8:6D:AB:3F:E1:5E:AF:2C:87:18:B7:73:DF:81:7B:1C:B9:EE:F8:E8:9F:EB:30:90:A4:8C:A8:9F:2E:FD",
+        "C8:B6:A7:E2:92:C6:03:92:68:78:FC:59:1B:C7:21:DC:7D:7B:B4:4C:1B:FC:72:B9:E7:75:FF:A1:4F:78:B6:6A"
       ]
     }
   }
