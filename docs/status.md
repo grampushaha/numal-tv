@@ -1,7 +1,7 @@
 # Project Status & Changelog
 
 - 현재 버전: `v1.1 (무가입 기기 간 동기화 + 개인정보처리방침 /privacy 배포 완료)`
-- 현재 루틴 단계: `v1.1 실기기 동기화 검증 · /privacy 배포 완료 → Bubblewrap TWA 패키징 · Play Console 등록 준비`
+- 현재 루틴 단계: `v1.1 출시 전 점검 · /privacy 이메일 반영 · Play Console 가이드 문서화 · JDK 17/TWA 폴더 준비 완료 → Bubblewrap init/build(.aab) 및 SHA-256 assetlinks 등록`
 - 최종 업데이트 일자: `2026-12-23`
 
 ## 완료된 작업 (Done)
@@ -28,10 +28,11 @@
 - [x] `2026-12-23` `[v1.1 · Ops]` Google Play 출시 필수 개인정보처리방침(`src/app/privacy/page.tsx`, `https://numal-tv.vercel.app/privacy`) 추가, 부모 설정 `기본 · 프로필` 앱 내 링크 연결, `public/sw.js` `/privacy` 캐시 경로 분리(`v3`), `docs/deploy-twa-guide.md` 최신화 및 프로덕션 배포·HTTP 200 검증 완료
 - [x] `2026-12-23` `[v1.1 · Ops]` 사용자 노출 설치 아이콘 앱 이름을 `넘알티비`로 변경(`public/manifest.json` `name`/`short_name`, `src/app/layout.tsx` `appleWebApp.title`, `/privacy` 한글 병기 일치; 내부 코드·패키지명·저장소·아카이브는 영문 `numal_tv`/`com.numaltv.app` 유지)
 - [x] `2026-12-23` `[v1.1 · Content]` 구글 드라이브 `04_material`의 넘버블럭스 S1~S4 공용 학습자료 PDF **90편**(S1 15 · S2 15 · S3 30 · S4 30, 총 13.66 MB) 일괄 배치(`public/materials/<episodeId>/NB_S*E*.pdf`, 기존 테스트 샘플 제거), `src/data/shared-materials.json` 짧은 제목(`넘버블럭스 S1E01 활동지` 형식) 등록, 재사용 스크립트 `scripts/sync-materials.mjs` 추가, `public/sw.js` `v5` 갱신 및 `tsc`/`lint`/`build`/HTTP 전수 검증(90/90 PASS) 완료
+- [x] `2026-12-23` `[v1.1 · Release Prep]` 프로덕션 6개 엔드포인트(`/`, `/privacy`, `/manifest.json`, `/sw.js`, `/.well-known/assetlinks.json`, `/icons/icon-512.png`) HTTP 200 점검, `src/app/privacy/page.tsx` 문의처 이메일(`npng_diary@naver.com`) 교체 및 스타일 통일, Play Console 등록 체크리스트·입력 초안(`docs/play-console-guide.md`) 작성 및 `docs/deploy-twa-guide.md` 갱신, 저장소 외부 `~/numal_tv_twa` 폴더 및 Adoptium Temurin JDK 17(`arm64`) 준비 완료
 
 ## 진행 중인 작업 (In Progress)
 
-- (없음 — Bubblewrap Android TWA `.aab` 빌드 및 Play Console 등록 준비 대기)
+- [ ] `[출시 준비]` 사용자 로컬 터미널에서 `~/numal_tv_twa` 기준 Bubblewrap `init` / `build`(`.aab` 생성) 실행 및 Play Console 앱 서명 키 SHA-256 지문 수령 후 `public/.well-known/assetlinks.json` 반영
 
 ## 차기 예정 작업 (Next Up)
 

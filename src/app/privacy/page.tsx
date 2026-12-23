@@ -163,7 +163,7 @@ export default function PrivacyPolicyPage() {
             </section>
 
             {/* 7 */}
-            <section className="rounded-2xl border border-amber-200 bg-amber-50/70 p-5">
+            <section className="rounded-2xl border border-[#EFE4D2] bg-[#FAF7F2]/60 p-5">
               <h2 className="text-base font-black text-[#1F1915]">
                 7. 시행일 · 방침 변경 및 문의처
               </h2>
@@ -176,9 +176,12 @@ export default function PrivacyPolicyPage() {
                 </li>
                 <li className="pt-1">
                   <strong>문의처</strong>:{" "}
-                  <span className="inline-block rounded-md border border-dashed border-amber-500 bg-white px-2 py-0.5 font-bold text-amber-900">
-                    [운영자 연락처 이메일 입력 예정 — Play Console 제출 전 실제 이메일로 교체]
-                  </span>
+                  <a
+                    href="mailto:npng_diary@naver.com"
+                    className="font-bold text-[#F9572B] underline decoration-[#F9572B]/40 underline-offset-2 transition-colors hover:text-[#D9431A]"
+                  >
+                    npng_diary@naver.com
+                  </a>
                 </li>
               </ul>
             </section>

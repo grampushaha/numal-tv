@@ -64,8 +64,8 @@
 
 - [x] **v1.1 무광고 · 무결제 · 무외부 상업 링크 확인**: 아이 화면에 외부 쇼핑몰·제휴 링크·광고 SDK가 전혀 없는지 확인
 - [ ] **향후 수익화(v1.2+) 시 준수**: 쿠팡파트너스 등 외부 링크 도입 시 반드시 4자리 PIN 부모 게이트 내부 + 공정위 대가성 문구 표기 + 개인정보처리방침 사전 갱신
-- [x] **개인정보처리방침(Privacy Policy) URL 등록 준비 완료**: `https://numal-tv.vercel.app/privacy` 공개 정적 페이지 배포 및 앱 내 `부모 설정 → 기본 · 프로필 → 개인정보처리방침 보기` 링크 연결 완료 (기본 로컬 `localStorage`/`IndexedDB` 저장 + 선택적 무가입 8자리 코드 `SHA-256`/`AES-256-GCM` 암호화 동기화 + YouTube nocookie 임베드 명시 — Play Console 제출 전 페이지 하단 문의처 이메일 자리 표시를 실제 연락처로 교체 필요)
-- [ ] **콘텐츠 등급 설문 & 타깃 연령 설정**: 만 4~6세 가족 앱 정책에 맞춰 답변
+- [x] **개인정보처리방침(Privacy Policy) URL 등록 준비 완료**: `https://numal-tv.vercel.app/privacy` 공개 정적 페이지 배포(문의처 이메일 `npng_diary@naver.com` 반영 완료) 및 앱 내 `부모 설정 → 기본 · 프로필 → 개인정보처리방침 보기` 링크 연결 완료 (기본 로컬 `localStorage`/`IndexedDB` 저장 + 선택적 무가입 8자리 코드 `SHA-256`/`AES-256-GCM` 암호화 동기화 + YouTube nocookie 임베드 명시)
+- [ ] **콘텐츠 등급 설문 & 타깃 연령 설정**: 만 4~6세 가족 앱 정책에 맞춰 답변 — 상세 입력 초안 및 데이터 보안 설문 답변안은 [play-console-guide.md](file:///Users/kyh/vibecodingproject/numal_tv/docs/play-console-guide.md) 참고
 - [ ] **공식 단일 영상 미제공 9편 기본 숨김 확인**: 아이 모드에서 깨진 영상이 노출되지 않는지 재확인
 
 ---
