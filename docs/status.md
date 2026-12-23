@@ -27,6 +27,7 @@
 - [x] `2026-12-23` `[v1.1 · Ops]` 실기기 기기 간 동기화(8자리 코드 생성·연결·병합·개인 학습자료 동기화·그룹 삭제) 검증 완료
 - [x] `2026-12-23` `[v1.1 · Ops]` Google Play 출시 필수 개인정보처리방침(`src/app/privacy/page.tsx`, `https://numal-tv.vercel.app/privacy`) 추가, 부모 설정 `기본 · 프로필` 앱 내 링크 연결, `public/sw.js` `/privacy` 캐시 경로 분리(`v3`), `docs/deploy-twa-guide.md` 최신화 및 프로덕션 배포·HTTP 200 검증 완료
 - [x] `2026-12-23` `[v1.1 · Ops]` 사용자 노출 설치 아이콘 앱 이름을 `넘알티비`로 변경(`public/manifest.json` `name`/`short_name`, `src/app/layout.tsx` `appleWebApp.title`, `/privacy` 한글 병기 일치; 내부 코드·패키지명·저장소·아카이브는 영문 `numal_tv`/`com.numaltv.app` 유지)
+- [x] `2026-12-23` `[v1.1 · Content]` 구글 드라이브 `04_material`의 넘버블럭스 S1~S4 공용 학습자료 PDF **90편**(S1 15 · S2 15 · S3 30 · S4 30, 총 13.66 MB) 일괄 배치(`public/materials/<episodeId>/NB_S*E*.pdf`, 기존 테스트 샘플 제거), `src/data/shared-materials.json` 짧은 제목(`넘버블럭스 S1E01 활동지` 형식) 등록, 재사용 스크립트 `scripts/sync-materials.mjs` 추가, `public/sw.js` `v5` 갱신 및 `tsc`/`lint`/`build`/HTTP 전수 검증(90/90 PASS) 완료
 
 ## 진행 중인 작업 (In Progress)
 
@@ -38,7 +39,7 @@
 
 ## v1.1 백로그 (Feature Freeze 이후 검토 항목)
 
-- [ ] 공용 학습자료 업로드·동기화 자동화 (`public/materials/` 폴더 스캔 스크립트 `sync-materials.mjs` 또는 관리자 업로드 흐름)
+- [x] 공용 학습자료 업로드·동기화 자동화 (`scripts/sync-materials.mjs` — 구글 드라이브 `04_material` 연동 완료, 넘버블럭스 S1~S4 90편 반영)
 - [ ] 쿠팡파트너스 추천 교구 팝업/탭 등 수익화 기능 (부모 게이트 PIN 내부 + 공정위 대가성 문구 + 설정 파일/원격 JSON 기반)
 - [ ] 다중 자녀 프로필 전환 (첫째 6세 / 둘째 4세 모드별 자동 필터)
 - [x] 기기 간 설정 백업·복원 코드(무가입 8자리 코드 기반 암호화 전체 동기화로 v1.1 구현 완료)
