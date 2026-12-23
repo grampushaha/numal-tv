@@ -1,6 +1,6 @@
 # NUMAL TV — Vercel 배포 & Android TWA 출시 가이드
 
-- 대상 버전: `v1.0` (PWA + Bubblewrap TWA 기반)
+- 대상 버전: `v1.1 (PWA + Bubblewrap TWA + 무가입 선택 동기화 기반)`
 - 최종 업데이트: `2026-12-23`
 
 ---
@@ -14,8 +14,9 @@
 2. 현재 필수 시크릿 환경변수는 없습니다. 공개 메타 정보만 필요 시 `.env.example` 기준으로 설정합니다.
    - `NEXT_PUBLIC_SITE_URL`: 배포된 HTTPS 도메인 (예: `https://numal-tv.vercel.app`)
    - `NEXT_PUBLIC_TWA_PACKAGE_NAME`: Android 패키지명 (예: `com.numaltv.app`)
-3. 배포 완료 후 아래 4개 URL이 **HTTP 200**으로 정상 응답하는지 확인합니다.
+3. 배포 완료 후 아래 5개 URL이 **HTTP 200**으로 정상 응답하는지 확인합니다.
    - `/` (앱 메인 화면, `<link rel="manifest" href="/manifest.json">` 포함)
+   - `/privacy` (개인정보처리방침 공개 페이지, `https://numal-tv.vercel.app/privacy`, HTTP 200)
    - `/manifest.json` (`Content-Type: application/json`, 아이콘 경로 정상)
    - `/sw.js` (`Cache-Control: no-cache, no-store, must-revalidate`, `Service-Worker-Allowed: /`)
    - `/.well-known/assetlinks.json` (`Content-Type: application/json; charset=utf-8`)
@@ -61,9 +62,9 @@
 
 ## 3. Google Play 아동·가족(Families) 정책 체크리스트
 
-- [ ] **v1.0 무광고 · 무결제 · 무외부 상업 링크 확인**: 아이 화면에 외부 쇼핑몰·제휴 링크·광고 SDK가 전혀 없는지 확인
-- [ ] **향후 수익화(v1.1+) 시 준수**: 쿠팡파트너스 등 외부 링크 도입 시 반드시 4자리 PIN 부모 게이트 내부 + 공정위 대가성 문구 표기
-- [ ] **개인정보처리방침(Privacy Policy) URL 등록**: Play Console 등록용 정적 페이지 준비 ("회원가입/서버 수집 없음, 기기 로컬 `localStorage`/`IndexedDB`에만 저장, YouTube nocookie 임베드 사용" 명시)
+- [x] **v1.1 무광고 · 무결제 · 무외부 상업 링크 확인**: 아이 화면에 외부 쇼핑몰·제휴 링크·광고 SDK가 전혀 없는지 확인
+- [ ] **향후 수익화(v1.2+) 시 준수**: 쿠팡파트너스 등 외부 링크 도입 시 반드시 4자리 PIN 부모 게이트 내부 + 공정위 대가성 문구 표기 + 개인정보처리방침 사전 갱신
+- [x] **개인정보처리방침(Privacy Policy) URL 등록 준비 완료**: `https://numal-tv.vercel.app/privacy` 공개 정적 페이지 배포 및 앱 내 `부모 설정 → 기본 · 프로필 → 개인정보처리방침 보기` 링크 연결 완료 (기본 로컬 `localStorage`/`IndexedDB` 저장 + 선택적 무가입 8자리 코드 `SHA-256`/`AES-256-GCM` 암호화 동기화 + YouTube nocookie 임베드 명시 — Play Console 제출 전 페이지 하단 문의처 이메일 자리 표시를 실제 연락처로 교체 필요)
 - [ ] **콘텐츠 등급 설문 & 타깃 연령 설정**: 만 4~6세 가족 앱 정책에 맞춰 답변
 - [ ] **공식 단일 영상 미제공 9편 기본 숨김 확인**: 아이 모드에서 깨진 영상이 노출되지 않는지 재확인
 

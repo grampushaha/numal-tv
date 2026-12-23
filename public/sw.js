@@ -1,4 +1,4 @@
-const CACHE_NAME = "numal-tv-shell-v2";
+const CACHE_NAME = "numal-tv-shell-v3";
 const PRECACHE_URLS = [
   "/",
   "/manifest.json",
@@ -54,13 +54,15 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response.ok) {
+          if (response.ok && (url.pathname === "/" || url.pathname === "/privacy")) {
             const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put("/", copy));
+            caches.open(CACHE_NAME).then((cache) => cache.put(url.pathname, copy));
           }
           return response;
         })
-        .catch(() => caches.match("/"))
+        .catch(() =>
+          caches.match(url.pathname).then((cached) => cached || caches.match("/"))
+        )
     );
     return;
   }

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -797,6 +798,26 @@ export default function ParentSettingsModal({
                 >
                   기기 데이터 초기화
                 </button>
+              </div>
+
+              {/* Privacy Policy Link */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#EFE4D2] bg-white p-4">
+                <div>
+                  <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-[#2D221A]">
+                    <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                    개인정보처리방침
+                  </h3>
+                  <p className="text-xs text-[#8C7766]">
+                    기기 로컬 저장 및 선택적 기기 동기화의 데이터 처리·삭제 기준을 확인할 수 있어요.
+                  </p>
+                </div>
+                <Link
+                  href="/privacy"
+                  onClick={onClose}
+                  className="shrink-0 rounded-xl border border-[#E5D5BC] bg-[#FFFBF2] px-3.5 py-2 text-xs font-bold text-[#4A3B30] hover:bg-[#F4EAD8]"
+                >
+                  개인정보처리방침 보기
+                </Link>
               </div>
             </div>
           )}
