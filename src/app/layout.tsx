@@ -35,7 +35,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    title: "NUMAL TV",
+    title: "넘알티비",
     statusBarStyle: "default",
   },
 };

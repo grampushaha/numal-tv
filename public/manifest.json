@@ -1,6 +1,6 @@
 {
-  "name": "NUMAL TV — 넘버블럭스 · 알파블럭스 전용 플레이어",
-  "short_name": "NUMAL TV",
+  "name": "넘알티비",
+  "short_name": "넘알티비",
   "description": "4세·6세 아이와 부모가 함께 쓰는 넘버블럭스(한/영) · 알파블럭스 전용 플레이어",
   "start_url": "/",
   "scope": "/",

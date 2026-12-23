@@ -26,6 +26,7 @@
 - [x] `2026-12-23` `[v1.1 · UI]` 데이터 분리형 접속 시 안내 팝업(`src/data/notice-popup.json` + `src/components/NoticePopupModal.tsx`, 3단계 사용 매뉴얼, 온보딩 완료 후 노출, `오늘 하루 보지 않기`/`닫기`, 추후 수익화 대비 `cta`/`sponsored`/`disclosureText`/`requireParentMode` 지원) 구현 및 `tsc`/`lint`/`build`/E2E 검증 완료
 - [x] `2026-12-23` `[v1.1 · Ops]` 실기기 기기 간 동기화(8자리 코드 생성·연결·병합·개인 학습자료 동기화·그룹 삭제) 검증 완료
 - [x] `2026-12-23` `[v1.1 · Ops]` Google Play 출시 필수 개인정보처리방침(`src/app/privacy/page.tsx`, `https://numal-tv.vercel.app/privacy`) 추가, 부모 설정 `기본 · 프로필` 앱 내 링크 연결, `public/sw.js` `/privacy` 캐시 경로 분리(`v3`), `docs/deploy-twa-guide.md` 최신화 및 프로덕션 배포·HTTP 200 검증 완료
+- [x] `2026-12-23` `[v1.1 · Ops]` 사용자 노출 설치 아이콘 앱 이름을 `넘알티비`로 변경(`public/manifest.json` `name`/`short_name`, `src/app/layout.tsx` `appleWebApp.title`, `/privacy` 한글 병기 일치; 내부 코드·패키지명·저장소·아카이브는 영문 `numal_tv`/`com.numaltv.app` 유지)
 
 ## 진행 중인 작업 (In Progress)
 

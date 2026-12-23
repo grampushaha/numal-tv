@@ -5,7 +5,7 @@ import { ArrowLeft, ShieldCheck } from "lucide-react";
 export const metadata: Metadata = {
   title: "개인정보처리방침 — NUMAL TV",
   description:
-    "NUMAL TV(넘알 TV)의 개인정보 처리, 기기 로컬 저장, 선택적 암호화 기기 동기화 및 삭제 기준을 안내합니다.",
+    "NUMAL TV(넘알티비)의 개인정보 처리, 기기 로컬 저장, 선택적 암호화 기기 동기화 및 삭제 기준을 안내합니다.",
 };
 
 export default function PrivacyPolicyPage() {
@@ -51,7 +51,7 @@ export default function PrivacyPolicyPage() {
                 NUMAL TV 개인정보처리방침
               </h1>
               <p className="mt-1.5 text-sm leading-relaxed text-[#6B5D52]">
-                NUMAL TV(넘알 TV)는 4세·6세 유아와 보호자가 함께 사용하는 넘버블럭스·알파블럭스 전용 영상 플레이어입니다. 본 방침은 앱의 현재(v1.1) 실제 동작 방식을 기준으로 데이터 저장·동기화·삭제 기준을 투명하게 안내합니다.
+                NUMAL TV(넘알티비)는 4세·6세 유아와 보호자가 함께 사용하는 넘버블럭스·알파블럭스 전용 영상 플레이어입니다. 본 방침은 앱의 현재(v1.1) 실제 동작 방식을 기준으로 데이터 저장·동기화·삭제 기준을 투명하게 안내합니다.
               </p>
               <p className="mt-2 inline-block rounded-full bg-[#FAF7F2] px-3 py-1 text-xs font-bold text-[#6B5D52]">
                 시행일: 2026-12-23
@@ -187,7 +187,7 @@ export default function PrivacyPolicyPage() {
           {/* Bottom Back Link */}
           <div className="mt-8 flex flex-col items-center justify-between gap-3 border-t border-[#EFE4D2] pt-6 sm:flex-row">
             <p className="text-xs font-medium text-[#8C7766]">
-              © 2026 NUMAL TV (넘알 TV)
+              © 2026 NUMAL TV (넘알티비)
             </p>
             <Link
               href="/"
