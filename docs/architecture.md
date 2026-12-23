@@ -9,7 +9,10 @@
 - **Local Device Storage (기기별 완전 독립 저장소)**:
   - `localStorage` (`numal_tv_device_state_v1`): 아이 이름, 4자리 부모 PIN, 온보딩 완료 여부, 가림 목록, 시청 완료, 즐겨찾기, 기본 언어, 하루 시청 제한
   - `IndexedDB` (`numal_tv_materials_db`, objectStore `materials`): 각 기기에서 부모가 추가로 올린 학습자료 파일(`Blob`)과 메타데이터
-- **Backend / API (연산)**: v1.0에서는 기기별 독립 동작과 정적 배포/TWA 호환성을 위해 **런타임 백엔드 DB/API를 사용하지 않는다**. (기존 프로토타입의 `/api/state`, `/api/parent/*`, `/api/materials/*`는 4단계 `[Core]`에서 제거 예정)
+- **Backend / API (선택적 무가입 동기화, v1.1)**:
+  - 미연결 기본 상태에서는 서버 호출 없이 100% 로컬(`localStorage` + `IndexedDB`) 동작.
+  - 사용자가 부모 설정의 `기기 동기화`에서 8자리 코드를 연결한 경우에만 `/api/sync/state`, `/api/sync/materials/upload`, `/api/sync/materials/file` 라우트를 통해 **Vercel Blob Private Store(서울 `icn1`)** 에 `SHA-256(code)` 경로 + AES-256-GCM 암호화 상태로 저장·동기화(로컬 개발 시 `.next/cache/numal-sync-dev/` 폴백).
+  - `public/sw.js`는 `/api/` 경로를 캐시하지 않고 네트워크 직통 처리한다.
 - **Automation / Sync (로컬 동기화 스크립트)**:
   - `scripts/sync-sheets.mjs`: `gsheets` CLI로 구글 시트 3종을 읽어 `src/data/episodes.json`으로 변환·검증
 - **Android Wrapper (Google Play Store 출시)**:
@@ -66,6 +69,6 @@ numal_tv/
 
 - **Google Sheets (동기화 시점)**: `gsheets` CLI (런타임 앱에서는 호출하지 않음, 별도 API 키 불필요)
 - **YouTube Embed / Thumbnails**: `https://www.youtube-nocookie.com/embed/...`, `https://i.ytimg.com/vi/...`
-- **Hosting (배포 예정)**: Vercel HTTPS 프로덕션 URL
+- **Hosting & Storage**: Vercel HTTPS 프로덕션(`https://numal-tv.vercel.app`) + Vercel Blob Private Store (`numal-tv-sync`, 서울 `icn1`)
 - **Google Play Console (출시 예정)**: Android TWA Digital Asset Links (`public/.well-known/assetlinks.json`에 패키지명 + SHA-256 인증서 지문 설정)
-- **Env Vars (`.env.example`)**: 현재 필수 시크릿 키 없음. 추후 운영 도메인/패키지 설정 확장 시 `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_TWA_PACKAGE_NAME`만 공개 변수로 사용
+- **Env Vars (`.env.example`)**: 공개 변수 `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_TWA_PACKAGE_NAME` 및 선택적 서버 변수 `BLOB_READ_WRITE_TOKEN`(Vercel Store 연결 시 자동 주입, 로컬 미설정 시 `.next/cache/numal-sync-dev/` 폴백)

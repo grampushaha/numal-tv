@@ -344,6 +344,66 @@ export async function saveLocalMaterial(params: {
   }
 }
 
+export async function getLocalMaterialRecord(
+  id: string
+): Promise<LocalMaterialRecord | null> {
+  const db = await openMaterialsDb();
+  try {
+    return await new Promise<LocalMaterialRecord | null>((resolve, reject) => {
+      const tx = db.transaction(MATERIALS_STORE_NAME, "readonly");
+      const store = tx.objectStore(MATERIALS_STORE_NAME);
+      const req = store.get(id);
+
+      req.onsuccess = () => {
+        resolve((req.result as LocalMaterialRecord | undefined) ?? null);
+      };
+
+      req.onerror = () => {
+        reject(
+          mapIndexedDbError(req.error, "개인 학습자료를 불러오지 못했어요.")
+        );
+      };
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function putLocalMaterialRecord(
+  record: LocalMaterialRecord
+): Promise<LocalMaterialRecord> {
+  const db = await openMaterialsDb();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(MATERIALS_STORE_NAME, "readwrite");
+      const store = tx.objectStore(MATERIALS_STORE_NAME);
+      const req = store.put(record);
+
+      req.onerror = () => {
+        reject(
+          mapIndexedDbError(
+            req.error,
+            "동기화된 학습자료를 이 기기에 저장하지 못했어요."
+          )
+        );
+      };
+
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => {
+        reject(
+          mapIndexedDbError(
+            tx.error,
+            "동기화된 학습자료를 이 기기에 저장하지 못했어요."
+          )
+        );
+      };
+    });
+    return record;
+  } finally {
+    db.close();
+  }
+}
+
 export async function deleteLocalMaterial(id: string): Promise<void> {
   const db = await openMaterialsDb();
   try {

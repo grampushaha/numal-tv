@@ -1,7 +1,7 @@
 # Project Status & Changelog
 
-- 현재 버전: `v1.0 (Feature Freeze)`
-- 현재 루틴 단계: `7단계 완료 (v1.0 로컬 아카이빙 패키지 생성 및 종료)`
+- 현재 버전: `v1.1 (무가입 기기 간 전체 동기화 + 접속 시 안내 팝업 구현 완료)`
+- 현재 루틴 단계: `v1.1 기능 구현·검증·배포 반영 완료`
 - 최종 업데이트 일자: `2026-12-23`
 
 ## 완료된 작업 (Done)
@@ -22,10 +22,12 @@
 - [x] `2026-12-23` `[5단계 · Gate]` v1.0 완료 판정 체크리스트 전 항목 PASS 및 **Feature Freeze** 선언
 - [x] `2026-12-23` `[6단계]` 실제 소스 기반 완료보고서(`docs/Report_numal_tv_v1.0.md`) 및 실사용자용 앱 사용 매뉴얼(`docs/UserManual_numal_tv_v1.0.md`) 생성·검수 완료
 - [x] `2026-12-23` `[7단계]` 로컬 아카이브 패키지(`archive/numal_tv/{01_PRD,02_Report,03_App}/`) 생성, 보안 제외 항목 점검 및 트래커 핸드오프 행 준비 완료
+- [x] `2026-12-23` `[v1.1 · Core]` Vercel Blob Private Store(`numal-tv-sync`, 서울 `icn1`) 생성·연결 및 `@vercel/blob` 설치, 무가입 8자리 코드(`XXXX-XXXX`) + `SHA-256(code)` 경로 + AES-256-GCM 암호화 + `.next/cache/numal-sync-dev/` 로컬 폴백 + 25MB 클라이언트 직접 업로드(`handleUpload`)/스트리밍 다운로드 + LWW·tombstone·당일 시청 합산 병합 + 1.2초 디바운스 자동 Push/409 재병합/오프라인 재전송 + `sw.js` `/api/` 우회 가드 + 부모 설정 `기기 동기화` 탭 구현
+- [x] `2026-12-23` `[v1.1 · UI]` 데이터 분리형 접속 시 안내 팝업(`src/data/notice-popup.json` + `src/components/NoticePopupModal.tsx`, 3단계 사용 매뉴얼, 온보딩 완료 후 노출, `오늘 하루 보지 않기`/`닫기`, 추후 수익화 대비 `cta`/`sponsored`/`disclosureText`/`requireParentMode` 지원) 구현 및 `tsc`/`lint`/`build`/E2E 검증 완료
 
 ## 진행 중인 작업 (In Progress)
 
-- (없음 — v1.0 0~7단계 표준 루틴 완주)
+- (없음 — v1.1 구현·검증·문서 최신화 완료)
 
 ## 차기 예정 작업 (Next Up)
 
@@ -36,7 +38,7 @@
 - [ ] 공용 학습자료 업로드·동기화 자동화 (`public/materials/` 폴더 스캔 스크립트 `sync-materials.mjs` 또는 관리자 업로드 흐름)
 - [ ] 쿠팡파트너스 추천 교구 팝업/탭 등 수익화 기능 (부모 게이트 PIN 내부 + 공정위 대가성 문구 + 설정 파일/원격 JSON 기반)
 - [ ] 다중 자녀 프로필 전환 (첫째 6세 / 둘째 4세 모드별 자동 필터)
-- [ ] 기기 간 설정 백업·복원 코드(JSON 내보내기/가져오기 또는 QR)
+- [x] 기기 간 설정 백업·복원 코드(무가입 8자리 코드 기반 암호화 전체 동기화로 v1.1 구현 완료)
 - [ ] 시청 시간·학습 주제별 주간 리포트
 - [ ] 오프라인 숫자/파닉스 낱말 카드 미니 놀이
 

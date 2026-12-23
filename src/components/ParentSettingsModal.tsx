@@ -3,21 +3,29 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
+  Check,
   Clock,
+  Copy,
   Download,
   Eye,
   EyeOff,
   FileText,
   KeyRound,
+  Link2,
   Paperclip,
+  RefreshCw,
   RotateCcw,
   Settings,
+  ShieldCheck,
   Trash2,
+  Unlink,
   Upload,
   User,
+  WifiOff,
   X,
 } from "lucide-react";
 import type { DeviceState, Episode, MaterialItem, SeriesType } from "@/types/episode";
+import type { SyncStatus } from "@/types/sync";
 import {
   DEFAULT_PIN,
   MAX_CHILD_NAME_LENGTH,
@@ -29,9 +37,13 @@ import {
   MAX_MATERIAL_TITLE_LENGTH,
   validateMaterialFile,
 } from "@/lib/materials-db";
+import {
+  formatClientSyncCode,
+  isValidClientSyncCode,
+} from "@/lib/sync-merge";
 import { formatBytes } from "./MaterialViewerModal";
 
-export type SettingsTab = "general" | "hidden" | "materials";
+export type SettingsTab = "general" | "hidden" | "materials" | "sync";
 
 interface ParentSettingsModalProps {
   initialTab: SettingsTab;
@@ -40,6 +52,10 @@ interface ParentSettingsModalProps {
   materialsByEpisode: Record<string, MaterialItem[]>;
   indexedDbSupported: boolean;
   materialsError: string | null;
+  syncCode: string | null;
+  syncStatus: SyncStatus;
+  lastSyncedAt: string | null;
+  syncError: string | null;
   onUpdateChildName: (name: string) => void;
   onChangeDefaultLanguage: (lang: "ko" | "en") => void;
   onChangeDailyLimit: (limit: number | null) => void;
@@ -61,6 +77,11 @@ interface ParentSettingsModalProps {
   onDeleteMaterial: (
     material: MaterialItem
   ) => Promise<{ ok: boolean; error?: string }>;
+  onCreateSyncCode: () => Promise<{ ok: boolean; code?: string; error?: string }>;
+  onLinkSyncCode: (code: string) => Promise<{ ok: boolean; error?: string }>;
+  onSyncNow: () => Promise<{ ok: boolean; error?: string }>;
+  onDisconnectSync: () => void;
+  onDeleteSyncGroup: () => Promise<{ ok: boolean; error?: string }>;
   onClose: () => void;
 }
 
@@ -71,6 +92,10 @@ export default function ParentSettingsModal({
   materialsByEpisode,
   indexedDbSupported,
   materialsError,
+  syncCode,
+  syncStatus,
+  lastSyncedAt,
+  syncError,
   onUpdateChildName,
   onChangeDefaultLanguage,
   onChangeDailyLimit,
@@ -83,6 +108,11 @@ export default function ParentSettingsModal({
   onPreviewMaterial,
   onUploadMaterial,
   onDeleteMaterial,
+  onCreateSyncCode,
+  onLinkSyncCode,
+  onSyncNow,
+  onDisconnectSync,
+  onDeleteSyncGroup,
   onClose,
 }: ParentSettingsModalProps) {
   const [tab, setTab] = useState<SettingsTab>(initialTab);
@@ -113,6 +143,14 @@ export default function ParentSettingsModal({
   } | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [linkCodeInput, setLinkCodeInput] = useState("");
+  const [syncBusy, setSyncBusy] = useState(false);
+  const [syncLocalMsg, setSyncLocalMsg] = useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
+  const [copiedCode, setCopiedCode] = useState(false);
 
   const isDefaultPin = state.parentPin === DEFAULT_PIN;
 
@@ -305,6 +343,126 @@ export default function ParentSettingsModal({
     }
   };
 
+  const handleCopySyncCode = async () => {
+    if (!syncCode) return;
+    try {
+      await navigator.clipboard.writeText(syncCode);
+      setCopiedCode(true);
+      setTimeout(() => setCopiedCode(false), 2000);
+    } catch {
+      setSyncLocalMsg({ type: "err", text: "클립보드 복사에 실패했어요. 코드를 직접 복사해 주세요." });
+    }
+  };
+
+  const handleCreateSyncClick = async () => {
+    setSyncBusy(true);
+    setSyncLocalMsg(null);
+    const result = await onCreateSyncCode();
+    setSyncBusy(false);
+    if (!result.ok) {
+      setSyncLocalMsg({
+        type: "err",
+        text: result.error || "동기화 코드를 만들지 못했어요.",
+      });
+      return;
+    }
+    setSyncLocalMsg({
+      type: "ok",
+      text: `동기화 코드(${result.code})가 발급되었어요! 다른 기기에서 이 코드를 입력하면 모든 설정과 학습자료가 맞춰집니다.`,
+    });
+  };
+
+  const handleLinkSyncSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSyncLocalMsg(null);
+    if (!isValidClientSyncCode(linkCodeInput)) {
+      setSyncLocalMsg({
+        type: "err",
+        text: "올바른 8자리 동기화 코드를 입력해 주세요. (0/O, 1/I/L 제외 영문·숫자)",
+      });
+      return;
+    }
+    const confirmed = window.confirm(
+      "연결하면 이 기기의 기존 설정·가림 목록·개인 학습자료가 코드 제공 기기의 상태로 덮어씌워집니다. 계속할까요?"
+    );
+    if (!confirmed) return;
+
+    setSyncBusy(true);
+    const result = await onLinkSyncCode(formatClientSyncCode(linkCodeInput));
+    setSyncBusy(false);
+    if (!result.ok) {
+      setSyncLocalMsg({
+        type: "err",
+        text: result.error || "동기화 연결에 실패했어요.",
+      });
+      return;
+    }
+    setLinkCodeInput("");
+    setSyncLocalMsg({
+      type: "ok",
+      text: "기준 기기와 연결되었어요! 이제부터 변경 사항이 자동으로 동기화됩니다.",
+    });
+  };
+
+  const handleManualSyncClick = async () => {
+    setSyncBusy(true);
+    setSyncLocalMsg(null);
+    const result = await onSyncNow();
+    setSyncBusy(false);
+    if (!result.ok) {
+      setSyncLocalMsg({
+        type: "err",
+        text: result.error || "동기화에 실패했어요.",
+      });
+      return;
+    }
+    setSyncLocalMsg({ type: "ok", text: "최신 상태로 동기화를 완료했어요." });
+  };
+
+  const handleDisconnectClick = () => {
+    const confirmed = window.confirm(
+      "이 기기의 동기화 연결만 해제할까요? 이 기기에 저장된 설정과 학습자료는 그대로 유지되며, 이후부터 독립적으로 동작합니다."
+    );
+    if (!confirmed) return;
+    onDisconnectSync();
+    setSyncLocalMsg({
+      type: "ok",
+      text: "이 기기의 동기화 연결을 해제했어요. 로컬 데이터는 그대로 유지됩니다.",
+    });
+  };
+
+  const handleDeleteGroupClick = async () => {
+    const confirmed = window.confirm(
+      "서버에 저장된 암호화 동기화 상태와 학습자료 파일을 즉시 완전 삭제할까요? 연결된 다른 기기에서도 더 이상 동기화할 수 없게 됩니다."
+    );
+    if (!confirmed) return;
+    setSyncBusy(true);
+    setSyncLocalMsg(null);
+    const result = await onDeleteSyncGroup();
+    setSyncBusy(false);
+    if (!result.ok) {
+      setSyncLocalMsg({
+        type: "err",
+        text: result.error || "동기화 그룹 삭제에 실패했어요.",
+      });
+      return;
+    }
+    setSyncLocalMsg({
+      type: "ok",
+      text: "서버의 동기화 그룹 데이터를 모두 삭제하고 독립 모드로 돌아왔어요.",
+    });
+  };
+
+  const formattedLastSynced = lastSyncedAt
+    ? new Date(lastSyncedAt).toLocaleString("ko-KR", {
+        month: "numeric",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      })
+    : null;
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 backdrop-blur-xs sm:p-6"
@@ -390,6 +548,25 @@ export default function ParentSettingsModal({
             >
               {totalMaterialsCount}
             </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("sync")}
+            className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all sm:text-sm ${
+              tab === "sync"
+                ? "bg-indigo-600 text-white"
+                : "text-[#6E5B4D] hover:bg-[#F4EAD8]"
+            }`}
+          >
+            <Link2 className="h-3.5 w-3.5" />
+            기기 동기화
+            {syncCode && (
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  tab === "sync" ? "bg-emerald-300" : "bg-emerald-500"
+                }`}
+              />
+            )}
           </button>
         </div>
 
@@ -991,6 +1168,252 @@ export default function ParentSettingsModal({
                   ))
                 )}
               </div>
+            </div>
+          )}
+
+          {tab === "sync" && (
+            <div className="space-y-4">
+              {/* Info Banner */}
+              <div className="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4">
+                <div className="flex items-start gap-2.5">
+                  <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600" />
+                  <div className="space-y-1 text-xs leading-relaxed text-indigo-950">
+                    <p className="text-sm font-extrabold">
+                      회원가입 없이 8자리 코드로 기기 전체 동기화
+                    </p>
+                    <p>
+                      동기화를 연결하지 않으면 기존처럼 각 기기 로컬에만 독립 저장됩니다. 코드를 연결하면 아이 이름, PIN, 가린 영상, 시청 완료, 즐겨찾기, 언어·하루 제한, 개인 학습자료까지 암호화(AES-256-GCM)되어 다른 핸드폰·태블릿과 자동으로 맞춰집니다.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {(syncLocalMsg || syncError) && (
+                <div
+                  className={`flex items-start gap-2 rounded-2xl border p-3 text-xs font-bold ${
+                    syncLocalMsg?.type === "ok"
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                      : "border-rose-200 bg-rose-50 text-rose-700"
+                  }`}
+                >
+                  {syncLocalMsg?.type === "ok" ? (
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                  ) : (
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                  )}
+                  <span>{syncLocalMsg?.text || syncError}</span>
+                </div>
+              )}
+
+              {!syncCode ? (
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  {/* First Device: Create Code */}
+                  <div className="flex flex-col justify-between rounded-2xl border border-[#EFE4D2] bg-white p-4">
+                    <div>
+                      <span className="inline-block rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-extrabold text-indigo-700">
+                        첫 번째 기기 (기준 기기)
+                      </span>
+                      <h3 className="mt-2 text-base font-black text-[#2D221A]">
+                        동기화 코드 만들기
+                      </h3>
+                      <p className="mt-1 text-xs leading-relaxed text-[#6E5B4D]">
+                        이 기기의 모든 설정, 가린 영상, 시청 기록, 개인 학습자료를 암호화해 올리고 8자리 코드를 발급합니다.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={syncBusy}
+                      onClick={() => void handleCreateSyncClick()}
+                      className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-extrabold text-white shadow-xs transition-colors hover:bg-indigo-700 disabled:opacity-50"
+                    >
+                      <Link2 className="h-4 w-4" />
+                      {syncBusy ? "코드 만드는 중..." : "동기화 코드 만들기"}
+                    </button>
+                  </div>
+
+                  {/* Second Device: Link to Existing Code */}
+                  <form
+                    onSubmit={(e) => void handleLinkSyncSubmit(e)}
+                    className="flex flex-col justify-between rounded-2xl border border-[#EFE4D2] bg-white p-4"
+                  >
+                    <div>
+                      <span className="inline-block rounded-full bg-orange-100 px-2.5 py-0.5 text-[11px] font-extrabold text-orange-700">
+                        다른 기기 연결
+                      </span>
+                      <h3 className="mt-2 text-base font-black text-[#2D221A]">
+                        코드로 기준 기기에 맞추기
+                      </h3>
+                      <p className="mt-1 text-xs leading-relaxed text-[#6E5B4D]">
+                        첫 기기에서 발급한 8자리 코드를 입력하세요.
+                      </p>
+
+                      <input
+                        type="text"
+                        value={linkCodeInput}
+                        onChange={(e) => {
+                          setLinkCodeInput(formatClientSyncCode(e.target.value));
+                          if (syncLocalMsg) setSyncLocalMsg(null);
+                        }}
+                        placeholder="예: A7K9-M2P4"
+                        maxLength={9}
+                        autoComplete="off"
+                        spellCheck={false}
+                        aria-label="8자리 동기화 코드 입력"
+                        className="mt-3 w-full rounded-xl border border-[#E5D5BC] bg-[#FFFBF2] px-3.5 py-2.5 text-center font-mono text-base font-black tracking-[0.2em] text-[#2D221A] uppercase outline-none focus:border-indigo-500"
+                      />
+                      <p className="mt-2 rounded-xl bg-amber-50 px-2.5 py-2 text-[11px] font-semibold leading-relaxed text-amber-900">
+                        ⚠️ 연결 시 이 기기의 기존 설정·가림 목록·개인 학습자료는 <strong>코드 제공 기기의 상태로 덮어씌워집니다</strong>. 연결 이후에는 양쪽 변경이 자동 병합됩니다.
+                      </p>
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={syncBusy || !isValidClientSyncCode(linkCodeInput)}
+                      className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#2D221A] px-4 py-2.5 text-sm font-extrabold text-white shadow-xs transition-colors hover:bg-[#433328] disabled:opacity-45"
+                    >
+                      <RefreshCw className={`h-4 w-4 ${syncBusy ? "animate-spin" : ""}`} />
+                      {syncBusy ? "연결 중..." : "연결하고 기준 기기로 맞추기"}
+                    </button>
+                  </form>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {/* Active Code & Status Card */}
+                  <div className="rounded-2xl border border-emerald-200 bg-white p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-extrabold ${
+                            syncStatus === "offline"
+                              ? "bg-amber-100 text-amber-800"
+                              : syncStatus === "error"
+                              ? "bg-rose-100 text-rose-700"
+                              : syncStatus === "syncing"
+                              ? "bg-indigo-100 text-indigo-700"
+                              : "bg-emerald-100 text-emerald-800"
+                          }`}
+                        >
+                          {syncStatus === "offline" ? (
+                            <>
+                              <WifiOff className="h-3.5 w-3.5" />
+                              오프라인 대기 중
+                            </>
+                          ) : syncStatus === "error" ? (
+                            <>
+                              <AlertTriangle className="h-3.5 w-3.5" />
+                              동기화 오류
+                            </>
+                          ) : syncStatus === "syncing" ? (
+                            <>
+                              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                              동기화 중...
+                            </>
+                          ) : (
+                            <>
+                              <Check className="h-3.5 w-3.5" />
+                              동기화 연결됨
+                            </>
+                          )}
+                        </span>
+                        {formattedLastSynced && (
+                          <span className="text-xs font-semibold text-[#8C7766]">
+                            최근 동기화: {formattedLastSynced}
+                          </span>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={syncBusy || syncStatus === "syncing"}
+                        onClick={() => void handleManualSyncClick()}
+                        className="flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-extrabold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50"
+                      >
+                        <RefreshCw
+                          className={`h-3.5 w-3.5 ${
+                            syncBusy || syncStatus === "syncing" ? "animate-spin" : ""
+                          }`}
+                        />
+                        지금 동기화
+                      </button>
+                    </div>
+
+                    <div className="mt-4 flex flex-col items-center justify-between gap-3 rounded-2xl bg-[#FFFBF2] p-4 sm:flex-row">
+                      <div>
+                        <p className="text-xs font-bold text-[#8C7766]">내 동기화 코드</p>
+                        <p
+                          data-testid="active-sync-code"
+                          className="mt-0.5 font-mono text-2xl font-black tracking-[0.2em] text-[#2D221A]"
+                        >
+                          {syncCode}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void handleCopySyncCode()}
+                        className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-xs hover:bg-indigo-700 sm:text-sm"
+                      >
+                        {copiedCode ? (
+                          <>
+                            <Check className="h-4 w-4" />
+                            복사 완료!
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-4 w-4" />
+                            코드 복사
+                          </>
+                        )}
+                      </button>
+                    </div>
+
+                    <p className="mt-3 text-xs leading-relaxed text-[#786557]">
+                      다른 기기의 <strong>부모 설정 → 기기 동기화</strong>에서 위 코드를 입력하면 자동으로 연결됩니다. 변경 사항은 약 1.2초 후 자동 반영되며 오프라인 시 온라인 복귀 후 자동 전송됩니다.
+                    </p>
+                  </div>
+
+                  {/* Disconnect & Delete */}
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="flex flex-col justify-between rounded-2xl border border-[#EFE4D2] bg-white p-4">
+                      <div>
+                        <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-[#2D221A]">
+                          <Unlink className="h-4 w-4 text-[#6E5B4D]" />
+                          이 기기 연결 해제
+                        </h3>
+                        <p className="mt-1 text-xs text-[#8C7766]">
+                          이 기기의 로컬 데이터와 학습자료는 그대로 남기고 동기화 연결만 끊습니다.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={syncBusy}
+                        onClick={handleDisconnectClick}
+                        className="mt-3 w-full rounded-xl border border-[#DFD1B8] bg-[#FFFBF2] px-3.5 py-2 text-xs font-extrabold text-[#4A3B30] hover:bg-[#F4EAD8] disabled:opacity-50"
+                      >
+                        이 기기 연결 해제
+                      </button>
+                    </div>
+
+                    <div className="flex flex-col justify-between rounded-2xl border border-rose-200 bg-rose-50/70 p-4">
+                      <div>
+                        <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-rose-900">
+                          <Trash2 className="h-4 w-4" />
+                          동기화 그룹 완전 삭제
+                        </h3>
+                        <p className="mt-1 text-xs text-rose-800/85">
+                          서버에 저장된 암호화 상태와 학습자료 파일을 즉시 삭제하고 연결을 종료합니다.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={syncBusy}
+                        onClick={() => void handleDeleteGroupClick()}
+                        className="mt-3 w-full rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-extrabold text-white hover:bg-rose-700 disabled:opacity-50"
+                      >
+                        동기화 그룹 완전 삭제
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>

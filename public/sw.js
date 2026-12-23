@@ -1,4 +1,4 @@
-const CACHE_NAME = "numal-tv-shell-v1";
+const CACHE_NAME = "numal-tv-shell-v2";
 const PRECACHE_URLS = [
   "/",
   "/manifest.json",
@@ -47,6 +47,8 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   // Never intercept cross-origin requests (YouTube embeds, thumbnails, fonts)
   if (url.origin !== self.location.origin) return;
+  // Never intercept or cache API requests (sync endpoints, etc.)
+  if (url.pathname.startsWith("/api/")) return;
 
   if (request.mode === "navigate") {
     event.respondWith(

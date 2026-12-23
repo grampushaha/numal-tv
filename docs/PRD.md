@@ -1,8 +1,8 @@
-# 넘알 TV (`numal_tv`) PRD — v1.0
+# 넘알 TV (`numal_tv`) PRD — v1.1
 
-- 문서 버전: `v1.0`
+- 문서 버전: `v1.1`
 - 최종 업데이트: `2026-12-23`
-- 기준 단계: `3단계 완료 (범위 고정)`
+- 기준 단계: `v1.1 기능 확장 (무가입 기기 간 전체 동기화 + 접속 시 안내 팝업)`
 
 ---
 
@@ -85,8 +85,19 @@
 
 ### F6. 플레이스토어 출시 기반 (PWA + Android TWA)
 - **Input**: 앱 메타데이터, 아이콘 세트, 배포 도메인 및 Play Console 앱 서명 SHA-256 지문
-- **Process**: `public/manifest.json`(standalone, theme `#F97316`, background `#FFFBF2`), 192px/512px/maskable PNG 아이콘, 경량 Service Worker(`public/sw.js` — 앱 셸 캐시, YouTube/외부 링크 제외), `public/.well-known/assetlinks.json` 템플릿 제공
+- **Process**: `public/manifest.json`(standalone, theme `#F97316`, background `#FFFBF2`), 192px/512px/maskable PNG 아이콘, 경량 Service Worker(`public/sw.js` — 앱 셸 캐시, YouTube/외부 링크 및 `/api/` 제외), `public/.well-known/assetlinks.json` 템플릿 제공
 - **Output**: HTTPS 배포 후 Bubblewrap CLI로 Android AAB(App Bundle) 생성 가능 상태
+
+### F7. 무가입 기기 간 전체 동기화 (v1.1, 선택 기능)
+- **기본 원칙**: 미연결 상태에서는 기존과 동일하게 로컬(`localStorage` + `IndexedDB`) 독립 저장. 회원가입/이메일 미수집.
+- **대상**: `childName`, `parentPin`, `onboardingCompleted`, `hiddenIds`, `watchedIds`, `favoriteIds`, `defaultLanguage`, `dailyLimit`, `todayWatchLog`, 개인 학습자료(`IndexedDB` 최대 25MB).
+- **보안·저장**: 혼동 문자(`0/O`, `1/I/L`) 제외 8자리 코드(`XXXX-XXXX`) 발급, 경로 키 `SHA-256(code)`, 본문 코드 기반 AES-256-GCM 암호화(코드 원문 미저장). Vercel Blob Private Store(`icn1`) + 로컬 개발 시 `.next/cache/numal-sync-dev/` 폴백. 대용량 개인 파일은 `@vercel/blob/client` 직접 업로드(`handleUpload`) 및 코드 검증 스트리밍 다운로드.
+- **UX·병합**: `부모 설정 → 기기 동기화` 탭에서 첫 기기 `동기화 코드 만들기`·`코드 복사`, 다른 기기 `연결하고 기준 기기로 맞추기`(덮어쓰기 안내) 제공. 연결 후 에피소드 토글·단일 필드 LWW, `todayWatchLog` 기기별 합산 + `dailyResetAt`, 개인 학습자료 tombstone 동기화, 1.2초 디바운스 자동 Push(409 충돌 시 병합 후 재시도)·오프라인 대기/온라인 복귀 재전송·`visibilitychange` 자동 Pull·`지금 동기화`·`이 기기 연결 해제`·`동기화 그룹 완전 삭제` 지원.
+
+### F8. 접속 시 안내 팝업 (v1.1, 추후 수익화 대비)
+- **구조**: 데이터(`src/data/notice-popup.json`)와 UI(`src/components/NoticePopupModal.tsx`) 완전 분리.
+- **내용·동작**: 기본 3단계 사용 매뉴얼(연령·언어 / 가리기·복원 / 활동지·기기 동기화) 노출, 첫 방문 시 `OnboardingModal` 완료 후 노출(겹침 방지), `오늘 하루 보지 않기`(당일 `YYYY-MM-DD` + 팝업 `id` 기준) 및 `닫기`(`ESC`/배경 클릭) 제공.
+- **확장 필드**: `enabled`, `id`, `imageUrl`, `cta: { label, url, sponsored }`, `disclosureText`, `requireParentMode` 사전 지원 (`sponsored: true` 시 `rel="noopener noreferrer sponsored"` 자동 적용).
 
 ---
 

@@ -6,10 +6,13 @@ import type {
   AgeTier,
   DeviceState,
   Episode,
+  LocalMaterialRecord,
   MaterialItem,
   SeriesType,
   SharedMaterial,
 } from "@/types/episode";
+import type { NoticePopupConfig } from "@/types/notice";
+import type { SyncMeta, SyncStatus } from "@/types/sync";
 import {
   DEFAULT_PIN,
   changeParentPin,
@@ -35,9 +38,27 @@ import {
   isIndexedDbSupported,
   listAllLocalMaterials,
   localRecordToMaterialItem,
+  putLocalMaterialRecord,
   revokeMaterialObjectUrl,
   saveLocalMaterial,
 } from "@/lib/materials-db";
+import {
+  applyLocalStateChangeToSnapshot,
+  applyMaterialAddToSnapshot,
+  applyMaterialDeleteToSnapshot,
+  clearSyncLink,
+  createDefaultSyncMeta,
+  createSyncPayloadFromLocal,
+  loadSyncMeta,
+  saveSyncMeta,
+  syncPayloadToDeviceState,
+} from "@/lib/sync-merge";
+import {
+  createRemoteSyncGroup,
+  deleteRemoteSyncGroup,
+  fetchRemoteSyncGroupForInitialLink,
+  syncWithServer,
+} from "@/lib/sync-client";
 import Header from "./Header";
 import FilterBar from "./FilterBar";
 import EpisodeCard from "./EpisodeCard";
@@ -47,10 +68,15 @@ import PinModal from "./PinModal";
 import ParentSettingsModal, { type SettingsTab } from "./ParentSettingsModal";
 import MaterialViewerModal from "./MaterialViewerModal";
 import OnboardingModal from "./OnboardingModal";
+import NoticePopupModal, {
+  dismissNoticeForToday,
+  isNoticeDismissedToday,
+} from "./NoticePopupModal";
 
 interface AppShellProps {
   episodes: Episode[];
   sharedMaterials: SharedMaterial[];
+  noticePopup: NoticePopupConfig;
 }
 
 interface ToastState {
@@ -62,10 +88,25 @@ interface ToastState {
 const NB_GROUP_ORDER = ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "SP"];
 const AB_GROUP_ORDER = ["L1", "L2", "L3", "L4", "L5"];
 
-export default function AppShell({ episodes, sharedMaterials }: AppShellProps) {
+export default function AppShell({
+  episodes,
+  sharedMaterials,
+  noticePopup,
+}: AppShellProps) {
   const [state, setState] = useState<DeviceState>(() => createDefaultDeviceState());
   const [stateLoaded, setStateLoaded] = useState(false);
   const [storageWarning, setStorageWarning] = useState<string | null>(null);
+  const [showNoticeModal, setShowNoticeModal] = useState(false);
+
+  const [syncCode, setSyncCode] = useState<string | null>(null);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>("idle");
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const syncMetaRef = useRef<SyncMeta>(createDefaultSyncMeta());
+  const syncDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const syncInFlightRef = useRef(false);
+  const lastAutoPullAtRef = useRef(0);
+  const noticeEvaluatedRef = useRef(false);
 
   const [series, setSeries] = useState<SeriesType>("numberblocks");
   const [selectedGroup, setSelectedGroup] = useState<string>("all");
@@ -107,6 +148,153 @@ export default function AppShell({ episodes, sharedMaterials }: AppShellProps) {
     }, undoEpisodeId ? 6000 : 3000);
   }, []);
 
+  const applyMaterialDiffsToLocal = useCallback(
+    async (
+      downloadedRecords: LocalMaterialRecord[],
+      deletedIds: string[],
+      replaceAll = false
+    ) => {
+      if (!isIndexedDbSupported()) return;
+
+      if (replaceAll) {
+        await clearAllLocalMaterials().catch(() => {});
+        for (const url of localUrlsRef.current.values()) {
+          revokeMaterialObjectUrl(url);
+        }
+        localUrlsRef.current.clear();
+        const nextItems: MaterialItem[] = [];
+        for (const rec of downloadedRecords) {
+          await putLocalMaterialRecord(rec).catch(() => {});
+          const item = localRecordToMaterialItem(rec);
+          localUrlsRef.current.set(item.id, item.url);
+          nextItems.push(item);
+        }
+        setLocalMaterials(nextItems);
+        setPreviewMaterial((prev) => (prev?.source === "local" ? null : prev));
+        return;
+      }
+
+      const deletedSet = new Set(deletedIds);
+      for (const delId of deletedSet) {
+        await deleteLocalMaterial(delId).catch(() => {});
+        const existingUrl = localUrlsRef.current.get(delId);
+        if (existingUrl) {
+          revokeMaterialObjectUrl(existingUrl);
+          localUrlsRef.current.delete(delId);
+        }
+      }
+
+      const addedItems: MaterialItem[] = [];
+      for (const rec of downloadedRecords) {
+        await putLocalMaterialRecord(rec).catch(() => {});
+        const existingUrl = localUrlsRef.current.get(rec.id);
+        if (existingUrl) {
+          revokeMaterialObjectUrl(existingUrl);
+        }
+        const item = localRecordToMaterialItem(rec);
+        localUrlsRef.current.set(item.id, item.url);
+        addedItems.push(item);
+      }
+
+      if (deletedSet.size > 0 || addedItems.length > 0) {
+        const addedIds = new Set(addedItems.map((i) => i.id));
+        setLocalMaterials((prev) => [
+          ...addedItems,
+          ...prev.filter((i) => !deletedSet.has(i.id) && !addedIds.has(i.id)),
+        ]);
+        setPreviewMaterial((prev) =>
+          prev && deletedSet.has(prev.id) ? null : prev
+        );
+      }
+    },
+    []
+  );
+
+  const runSyncCycle = useCallback(
+    async (preferPush: boolean): Promise<{ ok: boolean; error?: string }> => {
+      const meta = syncMetaRef.current;
+      if (!meta.syncCode) {
+        return { ok: false, error: "동기화가 연결되어 있지 않아요." };
+      }
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        setSyncStatus("offline");
+        return {
+          ok: false,
+          error: "오프라인 상태예요. 온라인 복귀 시 자동으로 동기화됩니다.",
+        };
+      }
+      if (syncInFlightRef.current) {
+        return { ok: true };
+      }
+
+      syncInFlightRef.current = true;
+      setSyncStatus("syncing");
+      setSyncError(null);
+
+      try {
+        const localRecords = isIndexedDbSupported()
+          ? await listAllLocalMaterials().catch(() => [])
+          : [];
+        const localPayload =
+          meta.snapshot ??
+          createSyncPayloadFromLocal(meta.deviceId, stateRef.current, localRecords);
+
+        const result = await syncWithServer({
+          code: meta.syncCode,
+          expectedRevision: meta.revision,
+          localPayload,
+          localRecords,
+          preferPush,
+        });
+
+        const nextDeviceState = syncPayloadToDeviceState(result.payload);
+        stateRef.current = nextDeviceState;
+        setState(nextDeviceState);
+        saveDeviceState(nextDeviceState);
+
+        await applyMaterialDiffsToLocal(
+          result.downloadedRecords,
+          result.deletedMaterialIds,
+          false
+        );
+
+        const nowIso = new Date().toISOString();
+        const nextMeta: SyncMeta = {
+          ...syncMetaRef.current,
+          revision: result.revision,
+          lastSyncedAt: nowIso,
+          pendingPush: false,
+          snapshot: result.payload,
+        };
+        syncMetaRef.current = nextMeta;
+        saveSyncMeta(nextMeta);
+        setLastSyncedAt(nowIso);
+        setSyncStatus("synced");
+        setSyncError(null);
+        lastAutoPullAtRef.current = Date.now();
+        return { ok: true };
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "동기화 중 오류가 발생했어요.";
+        const offline = typeof navigator !== "undefined" && !navigator.onLine;
+        setSyncStatus(offline ? "offline" : "error");
+        setSyncError(message);
+        return { ok: false, error: message };
+      } finally {
+        syncInFlightRef.current = false;
+      }
+    },
+    [applyMaterialDiffsToLocal]
+  );
+
+  const scheduleDebouncedPush = useCallback(() => {
+    if (!syncMetaRef.current.syncCode) return;
+    if (syncDebounceRef.current) clearTimeout(syncDebounceRef.current);
+    syncDebounceRef.current = setTimeout(() => {
+      void runSyncCycle(true);
+    }, 1200);
+  }, [runSyncCycle]);
+
   useEffect(() => {
     let alive = true;
     queueMicrotask(() => {
@@ -117,12 +305,67 @@ export default function AppShell({ episodes, sharedMaterials }: AppShellProps) {
       if (loaded.storageError) {
         setStorageWarning(loaded.storageError);
       }
+
+      const loadedSync = loadSyncMeta();
+      syncMetaRef.current = loadedSync;
+      setSyncCode(loadedSync.syncCode);
+      setLastSyncedAt(loadedSync.lastSyncedAt);
+      if (loadedSync.syncCode) {
+        setSyncStatus(loadedSync.pendingPush ? "offline" : "synced");
+      }
+
+      if (
+        loaded.state.onboardingCompleted &&
+        noticePopup.enabled &&
+        !noticePopup.requireParentMode &&
+        !isNoticeDismissedToday(noticePopup.id)
+      ) {
+        noticeEvaluatedRef.current = true;
+        setShowNoticeModal(true);
+      }
+
       setStateLoaded(true);
+
+      if (loadedSync.syncCode) {
+        void runSyncCycle(loadedSync.pendingPush);
+      }
     });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [noticePopup, runSyncCycle]);
+
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState !== "visible") return;
+      if (!syncMetaRef.current.syncCode) return;
+      if (Date.now() - lastAutoPullAtRef.current < 5000) return;
+      void runSyncCycle(syncMetaRef.current.pendingPush);
+    };
+    const handleOnline = () => {
+      if (!syncMetaRef.current.syncCode) return;
+      if (syncMetaRef.current.pendingPush) {
+        void runSyncCycle(true);
+      } else {
+        void runSyncCycle(false);
+      }
+    };
+    const handleOffline = () => {
+      if (syncMetaRef.current.syncCode) {
+        setSyncStatus("offline");
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+      if (syncDebounceRef.current) clearTimeout(syncDebounceRef.current);
+    };
+  }, [runSyncCycle]);
 
   useEffect(() => {
     let alive = true;
@@ -176,18 +419,52 @@ export default function AppShell({ episodes, sharedMaterials }: AppShellProps) {
     };
   }, []);
 
-  const commitState = useCallback((updater: (prev: DeviceState) => DeviceState) => {
-    const next = updater(stateRef.current);
-    stateRef.current = next;
-    setState(next);
-    const saved = saveDeviceState(next);
-    if (!saved.ok && saved.error) {
-      setStorageWarning(saved.error);
-    } else if (saved.ok) {
-      setStorageWarning(null);
-    }
-    return next;
-  }, []);
+  const commitState = useCallback(
+    (
+      updater: (prev: DeviceState) => DeviceState,
+      syncOpts?: {
+        didIncrementWatch?: boolean;
+        didResetToday?: boolean;
+        didResetHistory?: boolean;
+      }
+    ) => {
+      const prev = stateRef.current;
+      const next = updater(prev);
+      stateRef.current = next;
+      setState(next);
+      const saved = saveDeviceState(next);
+      if (!saved.ok && saved.error) {
+        setStorageWarning(saved.error);
+      } else if (saved.ok) {
+        setStorageWarning(null);
+      }
+
+      if (syncMetaRef.current.syncCode) {
+        const baseSnapshot =
+          syncMetaRef.current.snapshot ??
+          createSyncPayloadFromLocal(syncMetaRef.current.deviceId, prev, []);
+        const nextSnapshot = applyLocalStateChangeToSnapshot(
+          baseSnapshot,
+          syncMetaRef.current.deviceId,
+          prev,
+          next,
+          Date.now(),
+          syncOpts
+        );
+        const nextMeta: SyncMeta = {
+          ...syncMetaRef.current,
+          pendingPush: true,
+          snapshot: nextSnapshot,
+        };
+        syncMetaRef.current = nextMeta;
+        saveSyncMeta(nextMeta);
+        scheduleDebouncedPush();
+      }
+
+      return next;
+    },
+    [scheduleDebouncedPush]
+  );
 
   const materialsByEpisode = useMemo(() => {
     const map: Record<string, MaterialItem[]> = {};
@@ -339,18 +616,32 @@ export default function AppShell({ episodes, sharedMaterials }: AppShellProps) {
     setOnlyHidden(false);
   };
 
+  const maybeOpenNoticeAfterOnboarding = useCallback(() => {
+    if (noticeEvaluatedRef.current) return;
+    if (
+      noticePopup.enabled &&
+      !noticePopup.requireParentMode &&
+      !isNoticeDismissedToday(noticePopup.id)
+    ) {
+      noticeEvaluatedRef.current = true;
+      setShowNoticeModal(true);
+    }
+  }, [noticePopup]);
+
   const handleCompleteOnboarding = useCallback(
     (childName: string, parentPin: string) => {
       const next = commitState((prev) => completeOnboarding(prev, childName, parentPin));
       showToast(`${next.childName}의 NUMAL TV 설정이 완료됐어요!`);
+      maybeOpenNoticeAfterOnboarding();
     },
-    [commitState, showToast]
+    [commitState, showToast, maybeOpenNoticeAfterOnboarding]
   );
 
   const handleSkipOnboarding = useCallback(() => {
     commitState((prev) => skipOnboarding(prev));
     showToast("기본 설정(우리 아이 · PIN 0000)으로 시작했어요.");
-  }, [commitState, showToast]);
+    maybeOpenNoticeAfterOnboarding();
+  }, [commitState, showToast, maybeOpenNoticeAfterOnboarding]);
 
   const handleToggleHide = useCallback(
     (ep: Episode, advanceInPlayer = false) => {
@@ -426,7 +717,7 @@ export default function AppShell({ episodes, sharedMaterials }: AppShellProps) {
   );
 
   const handleResetTodayCount = useCallback(() => {
-    commitState((prev) => resetTodayWatch(prev));
+    commitState((prev) => resetTodayWatch(prev), { didResetToday: true });
     showToast("오늘 시청 횟수를 0편으로 초기화했어요.");
   }, [commitState, showToast]);
 
@@ -444,7 +735,7 @@ export default function AppShell({ episodes, sharedMaterials }: AppShellProps) {
   );
 
   const handleResetHistory = useCallback(() => {
-    commitState((prev) => resetWatchedHistory(prev));
+    commitState((prev) => resetWatchedHistory(prev), { didResetHistory: true });
     showToast("시청 기록을 초기화했어요.");
   }, [commitState, showToast]);
 
@@ -476,6 +767,21 @@ export default function AppShell({ episodes, sharedMaterials }: AppShellProps) {
         setLocalMaterials((prev) => [item, ...prev]);
         setMaterialsError(null);
         showToast(`'${item.title}' 학습자료를 이 기기에 추가했어요.`);
+
+        if (syncMetaRef.current.syncCode) {
+          const baseSnapshot =
+            syncMetaRef.current.snapshot ??
+            createSyncPayloadFromLocal(syncMetaRef.current.deviceId, stateRef.current, []);
+          const nextSnapshot = applyMaterialAddToSnapshot(baseSnapshot, record);
+          const nextMeta: SyncMeta = {
+            ...syncMetaRef.current,
+            pendingPush: true,
+            snapshot: nextSnapshot,
+          };
+          syncMetaRef.current = nextMeta;
+          saveSyncMeta(nextMeta);
+          scheduleDebouncedPush();
+        }
         return { ok: true };
       } catch (err) {
         return {
@@ -487,7 +793,7 @@ export default function AppShell({ episodes, sharedMaterials }: AppShellProps) {
         };
       }
     },
-    [showToast]
+    [showToast, scheduleDebouncedPush]
   );
 
   const handleDeleteMaterial = useCallback(
@@ -505,6 +811,21 @@ export default function AppShell({ episodes, sharedMaterials }: AppShellProps) {
         setLocalMaterials((prev) => prev.filter((item) => item.id !== material.id));
         setPreviewMaterial((prev) => (prev?.id === material.id ? null : prev));
         showToast(`'${material.title}' 개인 학습자료를 삭제했어요.`);
+
+        if (syncMetaRef.current.syncCode) {
+          const baseSnapshot =
+            syncMetaRef.current.snapshot ??
+            createSyncPayloadFromLocal(syncMetaRef.current.deviceId, stateRef.current, []);
+          const nextSnapshot = applyMaterialDeleteToSnapshot(baseSnapshot, material.id);
+          const nextMeta: SyncMeta = {
+            ...syncMetaRef.current,
+            pendingPush: true,
+            snapshot: nextSnapshot,
+          };
+          syncMetaRef.current = nextMeta;
+          saveSyncMeta(nextMeta);
+          scheduleDebouncedPush();
+        }
         return { ok: true };
       } catch (err) {
         return {
@@ -516,10 +837,137 @@ export default function AppShell({ episodes, sharedMaterials }: AppShellProps) {
         };
       }
     },
-    [showToast]
+    [showToast, scheduleDebouncedPush]
   );
 
+  const handleCreateSyncCode = useCallback(async (): Promise<{
+    ok: boolean;
+    code?: string;
+    error?: string;
+  }> => {
+    setSyncStatus("syncing");
+    setSyncError(null);
+    try {
+      const localRecords = isIndexedDbSupported()
+        ? await listAllLocalMaterials().catch(() => [])
+        : [];
+      const initialPayload = createSyncPayloadFromLocal(
+        syncMetaRef.current.deviceId,
+        stateRef.current,
+        localRecords
+      );
+      const created = await createRemoteSyncGroup(initialPayload, localRecords);
+      const nowIso = new Date().toISOString();
+      const nextMeta: SyncMeta = {
+        ...syncMetaRef.current,
+        syncCode: created.code,
+        revision: created.revision,
+        lastSyncedAt: nowIso,
+        pendingPush: false,
+        snapshot: created.payload,
+      };
+      syncMetaRef.current = nextMeta;
+      saveSyncMeta(nextMeta);
+      setSyncCode(created.code);
+      setLastSyncedAt(nowIso);
+      setSyncStatus("synced");
+      showToast(`동기화 코드 ${created.code}가 발급되었어요!`);
+      return { ok: true, code: created.code };
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "동기화 코드를 만들지 못했어요.";
+      setSyncStatus("error");
+      setSyncError(msg);
+      return { ok: false, error: msg };
+    }
+  }, [showToast]);
+
+  const handleLinkSyncCode = useCallback(
+    async (code: string): Promise<{ ok: boolean; error?: string }> => {
+      setSyncStatus("syncing");
+      setSyncError(null);
+      try {
+        const fetched = await fetchRemoteSyncGroupForInitialLink(code);
+        const nextDeviceState = syncPayloadToDeviceState(fetched.payload);
+        stateRef.current = nextDeviceState;
+        setState(nextDeviceState);
+        saveDeviceState(nextDeviceState);
+
+        await applyMaterialDiffsToLocal(fetched.downloadedRecords, [], true);
+
+        const nowIso = new Date().toISOString();
+        const nextMeta: SyncMeta = {
+          ...syncMetaRef.current,
+          syncCode: code,
+          revision: fetched.revision,
+          lastSyncedAt: nowIso,
+          pendingPush: false,
+          snapshot: fetched.payload,
+        };
+        syncMetaRef.current = nextMeta;
+        saveSyncMeta(nextMeta);
+        setSyncCode(code);
+        setLastSyncedAt(nowIso);
+        setSyncStatus("synced");
+        showToast("기준 기기의 설정과 학습자료로 동기화했어요!");
+        return { ok: true };
+      } catch (err) {
+        const msg =
+          err instanceof Error ? err.message : "동기화 연결에 실패했어요.";
+        setSyncStatus("error");
+        setSyncError(msg);
+        return { ok: false, error: msg };
+      }
+    },
+    [applyMaterialDiffsToLocal, showToast]
+  );
+
+  const handleDisconnectSync = useCallback(() => {
+    if (syncDebounceRef.current) clearTimeout(syncDebounceRef.current);
+    const cleared = clearSyncLink(syncMetaRef.current);
+    syncMetaRef.current = cleared;
+    setSyncCode(null);
+    setLastSyncedAt(null);
+    setSyncStatus("idle");
+    setSyncError(null);
+    showToast("이 기기의 동기화 연결을 해제했어요.");
+  }, [showToast]);
+
+  const handleDeleteSyncGroup = useCallback(async (): Promise<{
+    ok: boolean;
+    error?: string;
+  }> => {
+    const activeCode = syncMetaRef.current.syncCode;
+    if (!activeCode) return { ok: false, error: "연결된 동기화 코드가 없어요." };
+    setSyncStatus("syncing");
+    try {
+      await deleteRemoteSyncGroup(activeCode);
+      if (syncDebounceRef.current) clearTimeout(syncDebounceRef.current);
+      const cleared = clearSyncLink(syncMetaRef.current);
+      syncMetaRef.current = cleared;
+      setSyncCode(null);
+      setLastSyncedAt(null);
+      setSyncStatus("idle");
+      setSyncError(null);
+      showToast("동기화 그룹 데이터를 서버에서 완전히 삭제했어요.");
+      return { ok: true };
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "동기화 그룹 삭제에 실패했어요.";
+      setSyncStatus("error");
+      setSyncError(msg);
+      return { ok: false, error: msg };
+    }
+  }, [showToast]);
+
   const handleResetAllDeviceData = useCallback(() => {
+    if (syncDebounceRef.current) clearTimeout(syncDebounceRef.current);
+    const clearedSync = clearSyncLink(syncMetaRef.current);
+    syncMetaRef.current = clearedSync;
+    setSyncCode(null);
+    setLastSyncedAt(null);
+    setSyncStatus("idle");
+    setSyncError(null);
     const cleared = clearDeviceState();
     clearAllLocalMaterials().catch(() => {});
     for (const url of localUrlsRef.current.values()) {
@@ -551,7 +999,7 @@ export default function AppShell({ episodes, sharedMaterials }: AppShellProps) {
       setActiveIndex(startIndex);
       setFocusMaterialsOnOpen(focusMaterials);
       if (countWatch && queue[startIndex]?.hasVideo) {
-        commitState((prev) => incrementTodayWatch(prev));
+        commitState((prev) => incrementTodayWatch(prev), { didIncrementWatch: true });
       }
     },
     [commitState]
@@ -812,6 +1260,22 @@ export default function AppShell({ episodes, sharedMaterials }: AppShellProps) {
         />
       )}
 
+      {/* Welcome / Notice Popup Modal (only after onboarding is completed) */}
+      {stateLoaded &&
+        state.onboardingCompleted &&
+        showNoticeModal &&
+        noticePopup.enabled &&
+        (!noticePopup.requireParentMode || parentMode) && (
+          <NoticePopupModal
+            config={noticePopup}
+            onDismissToday={() => {
+              dismissNoticeForToday(noticePopup.id);
+              setShowNoticeModal(false);
+            }}
+            onClose={() => setShowNoticeModal(false)}
+          />
+        )}
+
       {/* Video Player Modal */}
       {activeEpisode && (
         <VideoPlayerModal
@@ -833,7 +1297,9 @@ export default function AppShell({ episodes, sharedMaterials }: AppShellProps) {
             setFocusMaterialsOnOpen(false);
             setActiveIndex(idx);
             if (activeQueue[idx]?.hasVideo) {
-              commitState((prev) => incrementTodayWatch(prev));
+              commitState((prev) => incrementTodayWatch(prev), {
+                didIncrementWatch: true,
+              });
             }
           }}
           onToggleHide={handleToggleHide}
@@ -875,6 +1341,10 @@ export default function AppShell({ episodes, sharedMaterials }: AppShellProps) {
           materialsByEpisode={materialsByEpisode}
           indexedDbSupported={indexedDbSupported}
           materialsError={materialsError}
+          syncCode={syncCode}
+          syncStatus={syncStatus}
+          lastSyncedAt={lastSyncedAt}
+          syncError={syncError}
           onUpdateChildName={handleUpdateChildName}
           onChangeDefaultLanguage={handleChangeDefaultLanguage}
           onChangeDailyLimit={handleChangeDailyLimit}
@@ -887,6 +1357,11 @@ export default function AppShell({ episodes, sharedMaterials }: AppShellProps) {
           onPreviewMaterial={setPreviewMaterial}
           onUploadMaterial={handleUploadMaterial}
           onDeleteMaterial={handleDeleteMaterial}
+          onCreateSyncCode={handleCreateSyncCode}
+          onLinkSyncCode={handleLinkSyncCode}
+          onSyncNow={() => runSyncCycle(false)}
+          onDisconnectSync={handleDisconnectSync}
+          onDeleteSyncGroup={handleDeleteSyncGroup}
           onClose={() => setSettingsTab(null)}
         />
       )}

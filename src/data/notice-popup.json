@@ -1,0 +1,28 @@
+{
+  "enabled": true,
+  "id": "guide-v1.1-welcome",
+  "badge": "NUMAL TV 사용 안내",
+  "title": "아이와 함께 쓰는 3가지 꿀팁",
+  "subtitle": "처음 오셨다면 아래 3가지만 알아두세요!",
+  "imageUrl": "",
+  "steps": [
+    {
+      "step": "1",
+      "title": "연령·언어 고르기",
+      "description": "4세·6세 권장 수준과 넘버블럭스 한국어·영어 기본 언어를 한 번에 골라 시청할 수 있어요."
+    },
+    {
+      "step": "2",
+      "title": "안 볼 영상 가리기·복원",
+      "description": "카드의 가리기 버튼으로 바로 숨기고, 부모 설정(4자리 PIN)에서 언제든 다시 복원할 수 있어요."
+    },
+    {
+      "step": "3",
+      "title": "활동지·기기 동기화",
+      "description": "에피소드별 활동지를 인쇄하거나 내 기기에 추가하고, 부모 설정의 기기 동기화로 다른 폰·태블릿과 맞출 수 있어요."
+    }
+  ],
+  "cta": null,
+  "disclosureText": "",
+  "requireParentMode": false
+}
