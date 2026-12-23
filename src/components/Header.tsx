@@ -44,7 +44,7 @@ export default function Header({
           <div className="flex shrink-0 items-center gap-2.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/icons/icon-192.png"
+              src="/icons/icon-192.png?v=2"
               alt="NUMAL TV 앱 아이콘 (넘버블럭스 1과 알파블럭스 a)"
               className="h-10 w-10 shrink-0 rounded-2xl object-cover shadow-[0_2px_10px_rgba(249,87,43,0.16)] ring-1 ring-black/5 sm:h-11 sm:w-11"
             />

@@ -17,7 +17,7 @@ export default function PrivacyPolicyPage() {
           <Link href="/" className="flex shrink-0 items-center gap-2.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/icons/icon-192.png"
+              src="/icons/icon-192.png?v=2"
               alt="NUMAL TV 앱 아이콘"
               className="h-9 w-9 rounded-xl object-cover shadow-[0_2px_8px_rgba(249,87,43,0.16)] ring-1 ring-black/5"
             />

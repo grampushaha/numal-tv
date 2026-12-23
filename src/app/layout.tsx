@@ -28,10 +28,10 @@ export const metadata: Metadata = {
   title: "NUMAL TV — 넘버블럭스 · 알파블럭스 전용 플레이어",
   description:
     "아이들과 함께 보는 넘버블럭스(한/영) · 알파블럭스 전용 에피소드 플레이어. 4세·6세 권장 가이드, 에피소드 가림 관리, 학습자료 업로드를 지원합니다.",
-  manifest: "/manifest.json",
+  manifest: "/manifest.json?v=2",
   icons: {
-    icon: "/icons/icon-192.png",
-    apple: "/icons/apple-touch-icon.png",
+    icon: "/icons/icon-192.png?v=2",
+    apple: "/icons/apple-touch-icon.png?v=2",
   },
   appleWebApp: {
     capable: true,

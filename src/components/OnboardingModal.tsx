@@ -69,7 +69,7 @@ export default function OnboardingModal({
           <div className="flex items-center gap-3.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/icons/icon-192.png"
+              src="/icons/icon-192.png?v=2"
               alt="NUMAL TV 아이콘"
               className="h-14 w-14 shrink-0 rounded-2xl object-cover shadow-md ring-2 ring-white/30"
             />
