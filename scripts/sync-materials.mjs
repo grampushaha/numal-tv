@@ -19,8 +19,10 @@ function pad2(n) {
   return String(Number(n)).padStart(2, "0");
 }
 
+const FOLDER_MIME = "application/vnd.google-apps.folder";
+
 function parseMaterialFile(fileName) {
-  const nbMatch = fileName.match(/^NB_S(\d+)E(\d+)\.pdf$/i);
+  const nbMatch = fileName.match(/^NB_S(\d+)E(\d+)(?:_.*)?\.pdf$/i);
   if (nbMatch) {
     const season = Number(nbMatch[1]);
     const ep = Number(nbMatch[2]);
@@ -31,18 +33,38 @@ function parseMaterialFile(fileName) {
     };
   }
 
-  const abMatch = fileName.match(/^AB_L(\d+)[_-]?E?(\d+)\.pdf$/i);
+  const abMatch = fileName.match(/^AB_L(\d+)[_-]?E?(\d+)(?:_.*)?\.pdf$/i);
   if (abMatch) {
     const level = Number(abMatch[1]);
     const ep = Number(abMatch[2]);
     return {
       episodeId: `ab-L${level}-${pad2(ep)}`,
-      title: `알파블럭스 L${level}-${pad2(ep)} 활동지`,
+      title: `알파블럭스 L${level}E${pad2(ep)} 활동지`,
       baseName: path.basename(fileName, path.extname(fileName)),
     };
   }
 
   return null;
+}
+
+async function listDriveFilesRecursive(folderId) {
+  const { stdout } = await execFileAsync(
+    "gdrive",
+    ["readonly", "ls", folderId, "--max", "0", "--json"],
+    { maxBuffer: 20 * 1024 * 1024 }
+  );
+
+  const items = JSON.parse(stdout);
+  const files = [];
+  for (const item of items) {
+    if (item.mimeType === FOLDER_MIME) {
+      const children = await listDriveFilesRecursive(item.id);
+      files.push(...children);
+    } else {
+      files.push(item);
+    }
+  }
+  return files;
 }
 
 function isValidPdfHeader(filePath) {
@@ -79,14 +101,8 @@ async function main() {
   const episodes = JSON.parse(fs.readFileSync(EPISODES_PATH, "utf8"));
   const episodeMap = new Map(episodes.map((ep) => [ep.id, ep]));
 
-  console.log(`Listing Google Drive folder: ${FOLDER_ID}`);
-  const { stdout } = await execFileAsync(
-    "gdrive",
-    ["readonly", "ls", FOLDER_ID, "--max", "0", "--json"],
-    { maxBuffer: 20 * 1024 * 1024 }
-  );
-
-  const driveFiles = JSON.parse(stdout);
+  console.log(`Listing Google Drive folder recursively: ${FOLDER_ID}`);
+  const driveFiles = await listDriveFilesRecursive(FOLDER_ID);
   const targets = [];
   const unmatched = [];
 

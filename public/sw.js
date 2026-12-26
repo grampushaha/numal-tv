@@ -1,4 +1,4 @@
-const CACHE_NAME = "numal-tv-shell-v5";
+const CACHE_NAME = "numal-tv-shell-v6";
 const PRECACHE_URLS = [
   "/",
   "/manifest.json?v=2",

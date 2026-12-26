@@ -2,7 +2,7 @@
 
 - 현재 버전: `v1.1 (무가입 기기 간 동기화 + 개인정보처리방침 /privacy 배포 완료)`
 - 현재 루틴 단계: `v1.1 assetlinks.json SHA-256 3종 반영·배포 완료 → Play Console 앱 콘텐츠 설문·스토어 등록 정보 입력 및 내부 테스트 실기기 확인`
-- 최종 업데이트 일자: `2026-12-23`
+- 최종 업데이트 일자: `2026-12-26`
 
 ## 완료된 작업 (Done)
 
@@ -31,6 +31,7 @@
 - [x] `2026-12-23` `[v1.1 · Release Prep]` 프로덕션 6개 엔드포인트(`/`, `/privacy`, `/manifest.json`, `/sw.js`, `/.well-known/assetlinks.json`, `/icons/icon-512.png`) HTTP 200 점검, `src/app/privacy/page.tsx` 문의처 이메일(`npng_diary@naver.com`) 교체 및 스타일 통일, Play Console 등록 체크리스트·입력 초안(`docs/play-console-guide.md`) 작성 및 `docs/deploy-twa-guide.md` 갱신, 저장소 외부 `~/numal_tv_twa` 폴더 및 Adoptium Temurin JDK 17(`arm64`) 준비 완료
 - [x] `2026-12-23` `[v1.1 · TWA Build]` Android SDK(`build-tools;36.1.0`, `platform-tools`) 설치 및 `bubblewrap doctor` 통과, 저장소 외부 `~/numal_tv_twa`에 `com.numaltv.app`(`넘알티비`, v1.1.0 / code 1) 초기화·외부 키스토어(`android.keystore`) 분리 생성, `app-release-bundle.aab`(3.4 MB, `jarsigner -verify` 통과) 및 `app-release-signed.apk`(3.3 MB, `apksigner verify` 통과) 빌드·서명 검증 완료 (비밀번호는 저장소·문서·로그 미기록, 로컬 업로드 키 공개 SHA-256 확인 완료)
 - [x] `2026-12-23` `[v1.1 · TWA AssetLinks]` Play Console 내부 테스트 `.aab` 업로드 완료 및 앱 서명 키(기존 키 + 양자 내성 키) + 로컬 업로드 키 SHA-256 3종 `public/.well-known/assetlinks.json` 반영·프로덕션 배포 검증 완료
+- [x] `2026-12-26` `[v1.1 · Content]` 구글 드라이브 `04_material` 하위 폴더(`number/`, `alpha/`) 재귀 동기화 지원으로 `scripts/sync-materials.mjs` 확장, 공용 학습자료 PDF **총 211편**(넘버블럭스 S1~S5 **120편** + 알파블럭스 L1~L5 **91편**, 총 **23.20 MB**) 반영(`src/data/shared-materials.json`, `public/materials/`), `public/sw.js` `v6` 갱신 및 `211/211` 무결성·`%PDF-`·`tsc`/`lint`/`build` 검증 완료 (비에피소드 보너스 따라쓰기 PDF 4종은 미포함)
 
 ## 진행 중인 작업 (In Progress)
 
@@ -42,7 +43,7 @@
 
 ## v1.1 백로그 (Feature Freeze 이후 검토 항목)
 
-- [x] 공용 학습자료 업로드·동기화 자동화 (`scripts/sync-materials.mjs` — 구글 드라이브 `04_material` 연동 완료, 넘버블럭스 S1~S4 90편 반영)
+- [x] 공용 학습자료 업로드·동기화 자동화 (`scripts/sync-materials.mjs` — 구글 드라이브 `04_material` 하위 폴더 재귀 연동 완료, 넘버블럭스 S1~S5 120편 + 알파블럭스 L1~L5 91편 = 총 211편 반영)
 - [ ] 쿠팡파트너스 추천 교구 팝업/탭 등 수익화 기능 (부모 게이트 PIN 내부 + 공정위 대가성 문구 + 설정 파일/원격 JSON 기반)
 - [ ] 다중 자녀 프로필 전환 (첫째 6세 / 둘째 4세 모드별 자동 필터)
 - [x] 기기 간 설정 백업·복원 코드(무가입 8자리 코드 기반 암호화 전체 동기화로 v1.1 구현 완료)
