@@ -21,7 +21,28 @@ function pad2(n) {
 
 const FOLDER_MIME = "application/vnd.google-apps.folder";
 
+const BONUS_FILE_MAP = {
+  "ab_alphabet_tracing.pdf": {
+    episodeId: "ab-L1-01",
+    title: "알파블럭스 알파벳 따라쓰기 (대형)",
+    isBonus: true,
+  },
+  "ab_alphabet_tracing_small.pdf": {
+    episodeId: "ab-L1-01",
+    title: "알파블럭스 알파벳 따라쓰기 (소형)",
+    isBonus: true,
+  },
+};
+
 function parseMaterialFile(fileName) {
+  const bonus = BONUS_FILE_MAP[fileName.toLowerCase()];
+  if (bonus) {
+    return {
+      ...bonus,
+      baseName: path.basename(fileName, path.extname(fileName)),
+    };
+  }
+
   const nbMatch = fileName.match(/^NB_S(\d+)E(\d+)(?:_.*)?\.pdf$/i);
   if (nbMatch) {
     const season = Number(nbMatch[1]);
@@ -30,6 +51,7 @@ function parseMaterialFile(fileName) {
       episodeId: `nb-S${pad2(season)}E${pad2(ep)}`,
       title: `넘버블럭스 S${season}E${pad2(ep)} 활동지`,
       baseName: path.basename(fileName, path.extname(fileName)),
+      isBonus: false,
     };
   }
 
@@ -41,6 +63,7 @@ function parseMaterialFile(fileName) {
       episodeId: `ab-L${level}-${pad2(ep)}`,
       title: `알파블럭스 L${level}E${pad2(ep)} 활동지`,
       baseName: path.basename(fileName, path.extname(fileName)),
+      isBonus: false,
     };
   }
 
@@ -128,7 +151,13 @@ async function main() {
     if (a.episode.series !== b.episode.series) {
       return a.episode.series === "numberblocks" ? -1 : 1;
     }
-    return a.episode.order - b.episode.order;
+    if (a.episode.order !== b.episode.order) {
+      return a.episode.order - b.episode.order;
+    }
+    if (Boolean(a.isBonus) !== Boolean(b.isBonus)) {
+      return a.isBonus ? 1 : -1;
+    }
+    return a.file.name.localeCompare(b.file.name);
   });
 
   console.log(

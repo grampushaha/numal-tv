@@ -1452,6 +1452,30 @@
     "uploadedAt": "2026-12-25T18:15:10.706Z"
   },
   {
+    "id": "shared-ab-L1-01-AB_ALPHABET_TRACING_SMALL",
+    "episodeId": "ab-L1-01",
+    "title": "알파블럭스 알파벳 따라쓰기 (소형)",
+    "fileName": "AB_ALPHABET_TRACING_SMALL.pdf",
+    "url": "/materials/ab-L1-01/AB_ALPHABET_TRACING_SMALL.pdf",
+    "mimeType": "application/pdf",
+    "size": 91667,
+    "ext": "pdf",
+    "source": "shared",
+    "uploadedAt": "2026-12-24T07:33:57.714Z"
+  },
+  {
+    "id": "shared-ab-L1-01-AB_ALPHABET_TRACING",
+    "episodeId": "ab-L1-01",
+    "title": "알파블럭스 알파벳 따라쓰기 (대형)",
+    "fileName": "AB_ALPHABET_TRACING.pdf",
+    "url": "/materials/ab-L1-01/AB_ALPHABET_TRACING.pdf",
+    "mimeType": "application/pdf",
+    "size": 96302,
+    "ext": "pdf",
+    "source": "shared",
+    "uploadedAt": "2026-12-24T07:54:16.024Z"
+  },
+  {
     "id": "shared-ab-L1-02-AB_L1E02_Taps_v2",
     "episodeId": "ab-L1-02",
     "title": "알파블럭스 L1E02 활동지",
